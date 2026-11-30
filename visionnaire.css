@@ -115,4 +115,4 @@
 .visionnaire-missing-target-secondaries>b{color:#d49aa0;font-size:10px;letter-spacing:.1em}
 .visionnaire-missing-target-secondaries ul{display:grid;gap:5px;margin:0;padding-left:18px;color:#e2dddd;font-size:11px}
 .visionnaire-missing-targets>p:last-child{padding:9px;background:#211d19;border-left:2px solid #a77d58}
-@media(max-width:720px){.visionnaire-missing-target-slots{grid-template-columns:1fr}}
+@media(max-width:720px){.visionnaire-missing-targets .visionnaire-missing-target-slots{grid-template-columns:1fr}}
