@@ -47,6 +47,9 @@ jobs:
       - run: node tests/mod_engine_pyodide.test.mjs
       - run: node --check interface-adapter.js
       - run: node --check modules/core.js
+      - run: node --check modules/search-index.js
+      - run: node --check tests/search_index.test.mjs
+      - run: node tests/search_index.test.mjs
       - run: node --check tests/kyber_parser.test.mjs
       - run: node tests/kyber_parser.test.mjs
       - run: node --check tests/faction_kyber_integrity.test.mjs
