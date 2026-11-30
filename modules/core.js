@@ -28,6 +28,22 @@ let analysisStatus = 'TOUS';
 let analysisAuditSpeed = 'TOUS';
 let analysisAuditSort = 'priority';
 let accountGalacticPower = {total:0, characters:0, ships:0};
+const dataSearchIndexes = new Map();
+let modSearchSource = null;
+let modSearchRows = [];
+function searchDataRows(dataset,records,query,toText,toLabel){
+  let index=dataSearchIndexes.get(dataset);
+  if(!index){index=window.HolocronSearchIndex.createSearchIndex();dataSearchIndexes.set(dataset,index);}
+  index.setRecords(records,toText,toLabel);
+  return index.search(query);
+}
+function normalizedModSearchRows(){
+  if(modSearchSource!==mods){
+    modSearchSource=mods;
+    modSearchRows=mods.map((raw,index)=>({...normalizeModForDisplay(raw),_index:index}));
+  }
+  return modSearchRows;
+}
 
 const $ = (id) => document.getElementById(id);
 function log(msg) { $('log').textContent += `\n${msg}`; $('log').scrollTop = $('log').scrollHeight; }
@@ -1151,14 +1167,15 @@ function renderModSummary(rows){
   box.innerHTML=`<div><span>MODS FILTRÉS</span><strong>${num(rows.length)}</strong></div><div><span>ÉQUIPÉS</span><strong>${num(equipped)}</strong></div><div><span>LIBRES</span><strong>${num(free)}</strong></div><div><span>NIVEAU 15</span><strong>${num(six)}</strong></div>`;
 }
 function getFilteredMods(){
-  const q=String($('dataSearch')?.value||'').trim().toLowerCase();
+  const q=String($('dataSearch')?.value||'').trim();
   const set=String($('modSetFilter')?.value||'');
   const slot=String($('modSlotFilter')?.value||'');
   const owner=String($('modOwnerFilter')?.value||'');
   const minLevel=Number($('modLevelFilter')?.value||0);
-  return mods.map((raw,i)=>({...normalizeModForDisplay(raw),_index:i})).filter(m=>{
-    const text=JSON.stringify(m).toLowerCase();
-    if(q&&!text.includes(q))return false;
+  return searchDataRows('mods',normalizedModSearchRows(),q,
+    mod=>JSON.stringify(mod),
+    mod=>[mod.character,mod.set_name,mod.slot,mod.primary_stat].filter(Boolean).join(' ')
+  ).map(match=>({...match.record,_searchScore:match.score})).filter(m=>{
     if(set&&m.set_name!==set)return false;
     if(slot&&m.slot!==slot)return false;
     const equipped=String(m.character||'').trim().length>0;
@@ -1192,23 +1209,28 @@ function renderDataTable(){
     renderDataCharacterFilters();
     const faction=$('dataFactionFilter')?.value||'';
     const side=$('dataSideFilter')?.value||'ALL';
-    rows=rosterCharacters.filter(c=>{
-      if(faction && !(factionMap[characterKey(c)]||[]).includes(faction)) return false;
-      if(side!=='ALL' && characterAlignmentFromFactions(c)!==side) return false;
-      return JSON.stringify(c).toLowerCase().includes(q);
-    }).sort((a,b)=>String(a.name||a.baseId).localeCompare(String(b.name||b.baseId),'fr'));
+    rows=searchDataRows('characters',rosterCharacters,q,c=>JSON.stringify(c),c=>c.name||c.baseId)
+      .filter(match=>{
+        const c=match.record;
+        if(faction && !(factionMap[characterKey(c)]||[]).includes(faction)) return false;
+        if(side!=='ALL' && characterAlignmentFromFactions(c)!==side) return false;
+        return true;
+      }).map(match=>({...match.record,_searchScore:match.score}))
+      .sort((a,b)=>b._searchScore-a._searchScore||String(a.name||a.baseId).localeCompare(String(b.name||b.baseId),'fr'));
     $('dataTableMeta').textContent=`${rows.length} personnage(s) affiché(s) sur ${rosterCharacters.length}`;
     $('dataTable').innerHTML=rows.length?`<table><thead><tr><th>Personnage</th><th>Niveau</th><th>Gear</th><th>Relic</th><th>Étoiles</th><th>Puissance</th><th>Analyse mods</th></tr></thead><tbody>${rows.map(c=>{const relic=relicLevelFromTier(c.relic_tier??c.relicTier??0);return `<tr><td><strong>${esc(c.name||c.character||c.baseId)}</strong></td><td>${num(c.level)}</td><td>${num(c.gear||c.gear_level)}</td><td>${'R'+num(relic)}</td><td>${num(c.stars||c.rarity)}★</td><td>${num(c.power||c.power_rating||c.powerRating)}</td><td><button type="button" class="detail-mods-btn data-action-btn" data-data-analysis="${esc(characterKey(c))}">VOIR L’ANALYSE</button></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Aucun personnage ne correspond aux filtres.</div>';
     $('dataTable').querySelectorAll('[data-data-analysis]').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();openCharacterModsAnalysis(btn.dataset.dataAnalysis);}));
   } else if(currentDataset==='ships'){
-    rows=rosterShips.filter(c=>JSON.stringify(c).toLowerCase().includes(q)).sort((a,b)=>String(a.name||a.baseId).localeCompare(String(b.name||b.baseId),'fr'));
+    rows=searchDataRows('ships',rosterShips,q,c=>JSON.stringify(c),c=>c.name||c.baseId)
+      .map(match=>({...match.record,_searchScore:match.score}))
+      .sort((a,b)=>b._searchScore-a._searchScore||String(a.name||a.baseId).localeCompare(String(b.name||b.baseId),'fr'));
     $('dataTableMeta').textContent=`${rows.length} vaisseau(x) affiché(s) sur ${rosterShips.length}`;
     $('dataTable').innerHTML=rows.length?`<table><thead><tr><th>Vaisseau</th><th>Niveau</th><th>Gear</th><th>Étoiles</th><th>Puissance</th></tr></thead><tbody>${rows.map(c=>`<tr><td><strong>${esc(c.name||c.character||c.baseId)}</strong></td><td>${num(c.level)}</td><td>${num(c.gear)}</td><td>${num(c.stars)}★</td><td>${num(c.power)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Aucun vaisseau ne correspond à la recherche.</div>';
   } else {
     const filterBox=$('modFilters'); if(filterBox)filterBox.hidden=false;
     if(!modFiltersReady)prepareModFilters();
     rows=getFilteredMods();
-    rows.sort((a,b)=>{const sa=String(a.set_name||''),sb=String(b.set_name||'');return sa.localeCompare(sb,'fr')||Number(b.level||0)-Number(a.level||0)||String(a.slot||'').localeCompare(String(b.slot||''),'fr');});
+    rows.sort((a,b)=>Number(b._searchScore||0)-Number(a._searchScore||0)||String(a.set_name||'').localeCompare(String(b.set_name||''),'fr')||Number(b.level||0)-Number(a.level||0)||String(a.slot||'').localeCompare(String(b.slot||''),'fr'));
     $('dataTableMeta').textContent=`${rows.length} mod(s) affiché(s) sur ${mods.length}`;
     renderModSummary(rows);
     $('dataTable').innerHTML=rows.length?`<table><thead><tr><th>Slot</th><th>Mod</th><th>Set</th><th>Primaire</th><th>Secondaires</th><th>Niv.</th><th>Équipé</th></tr></thead><tbody>${rows.map(m=>`<tr><td><strong>${esc(m.slot||'—')}</strong></td><td><div class="inventory-mod-icon">${modIconHtml(m,'52')}</div></td><td>${esc(m.set_name||'—')}</td><td><strong>${esc(m.primary_stat||'—')}</strong> ${num(m.primary_value,1)}${String(m.primary_stat||'').endsWith(' %')?'%':''}</td><td>${esc(modSecondaries(m)||'—')}</td><td>${num(m.level)}</td><td>${esc(m.character||'Libre')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Aucun mod ne correspond aux filtres.</div>';
