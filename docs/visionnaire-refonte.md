@@ -12,7 +12,7 @@ Remplacer l'ancien Sith'ari par un assistant de décision guidé, en lecture seu
 4. Choisir un personnage.
 5. Sélectionner explicitement de un à six slots à travailler.
 6. Rechercher des échanges sûrs, puis comparer les incidences complètes.
-7. En l'absence d'échange sûr, indiquer le mod précis à rechercher à partir des seules données Kyber disponibles.
+7. En l'absence d'échange sûr, indiquer le mod cible à rechercher : slots, sets observés, primaires Kyber, objectifs secondaires cumulés et plancher de vitesse calculable.
 
 ## Périmètre de l'audit
 
@@ -58,4 +58,4 @@ Les anciens fichiers d'interface, de stratégie et de styles Sith'ari ont été 
 
 ## État de livraison
 
-**V4.1.39 — premier incrément :** nouvelle interface, audit Sets/Primaires sur tout le roster, filtre croisé et sélection explicite des slots. La recherche d'échanges, le bilan statistique complet et la recommandation de mod à acquérir constituent les étapes suivantes ; ils ne sont pas présentés comme déjà disponibles.
+**V4.1.39 — premier incrément :** nouvelle interface, audit Sets/Primaires sur tout le roster, filtre croisé et sélection explicite des slots. La recherche d'échanges, le bilan statistique complet et le classement heuristique sont disponibles. Si aucun échange sûr n'existe, le Visionnaire affiche désormais les critères vérifiables du mod à trouver hors du vivier : set(s) issus des compositions exactes, primaires observées, objectifs secondaires cumulés restants après les mods conservés et plancher de vitesse conservateur lorsque calculable. Les secondaires SWGOH.GG sont des objectifs agrégés du build complet ; ils ne sont jamais attribués artificiellement à un slot. Les données absentes restent explicitement inconnues.
