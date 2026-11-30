@@ -715,7 +715,11 @@ function optimizerRecommendationSummary(profile){
   const uniqueSets=[]; const seenSets=new Set();
   for(const s of rawSets){
     const counts=s.counts||{};
-    const label=s.name||Object.entries(counts).map(([name,n])=>`${name} ×${n}`).join(' + ')||'Set non renseigné';
+    const rawLabel=s.name||Object.entries(counts).map(([name,n])=>`${name} ×${n}`).join(' + ')||'Set non renseigné';
+    const composition=kyberSetComposition(rawLabel);
+    const compositionEntries=Object.entries(composition);
+    const shorthand=!specific.length&&/^(?:Double|Triple)\s+/i.test(rawLabel)&&compositionEntries.length===1;
+    const label=shorthand?`${compositionEntries[0][0]} ×${compositionEntries[0][1]}`:rawLabel;
     const key=String(label).toLowerCase().replace(/\s+/g,' ').trim();
     if(seenSets.has(key))continue;
     seenSets.add(key);
@@ -1324,7 +1328,7 @@ function runOptimizationInWorker(character, profile, nBuilds, limitSlot, context
 
 const V176_FACTION_RULES = {
   "Jedi":["JEDI","YODA","KITFISTO","PLOKOON","AAYLASECURA","BARRISSOFFEE","MACEWINDU","QUIGON","KELLERAN","JARJARBINKS","KENOBI"],
-  "Sith":["SITH","DARTH","PALPATINE","SIDIOUS","VADER","MAUL","TALON","TRAYA","NIHILUS","SION","SAKURA","KYLOREN"],
+  "Sith":["SITH","DARTH","PALPATINE","SIDIOUS","VADER","MAUL","TALON","TRAYA","NIHILUS","SION"],
   "Empire":["VADER","PALPATINE","EMPEROR","TARKIN","THRAWN","PIETT","VEERS","STARCK","GIDEON","SHORETROOPER","DEATHTROOPER","STORMTROOPER","ROYALGUARD","DARKTROOPER","EMPIRE"],
   "Imperial Trooper":["VEERS","PIETT","STARCK","GIDEON","RANGETROOPER","DEATHTROOPER","SNOWTROOPER","SHORETROOPER","MAGMATROOPER","DARKTROOPER","MORTAR","SCOUTTROOPER"],
   "Clone Trooper":["CLONE","REX","CODY","FIVES","ECHO","WOLFFE","ARC","SHAAKTI","BATCHER"],
@@ -1340,10 +1344,10 @@ const V176_FACTION_RULES = {
   "First Order":["FIRSTORDER","KYLO","HUX","PHASMA","SITHTROOPER","FOEXECUTIONER","FOSITHTROOPER","FOE","FOSTORM"],
   "Mandalorian":["MANDALOR","MANDO","BOKATAN","ARMORER","SABINE","GARSAAXON","PREVIZSLA","MAULS7","JANGO"],
   "Bounty Hunter":["BOBA","BOSSK","DENGAR","IG88","CADBANE","AURRA","FENNEC","JANGO","EMBO","ZAM","GREEDO","GREEF","MANDO","BOUNTY"],
-  "Scoundrel":["SCOUT","SMUGGLER","HONDO","QIRA","ENFYS","ZALBAR","MISSION","SMUGGLERHAN","L3","VANDOR","SOLO","CHEWBACCA"],
+  "Scoundrel":["SMUGGLER","HONDO","QIRA","ENFYS","ZALBAR","MISSION","SMUGGLERHAN","L3","VANDOR","SOLO","CHEWBACCA"],
   "Hutt Cartel":["HUTT","JABBA","BOUNTY","BOBA","CADBANE","GREEDO","KRRSANTAN","EMBO"],
   "Droid":["DROID","R2D2","C3PO","BB8","K2SO","T3M4","HK47","IG88","DROIDEKA","B1BATTLE","B2SUPERBATTLE","L3"],
-  "Ewok":["EWOK","WICKET","PAPLOO","LOGRAY","ELDER","CHIEFCHIRPA","SCOUT"],
+  "Ewok":["EWOK","WICKET","PAPLOO","LOGRAY","ELDER","CHIEFCHIRPA"],
   "Nightsister":["NIGHTSISTER","ASAJJ","TALZIN","DAKA","ZOMBIE","NIGHTSISTERACOLYTE","NIGHTSISTERSPIRIT"],
   "Tusken":["TUSKEN","URRURRURR","CHIEFNEBIT","TUSKENRAIDER","TUSKENSHAMAN"],
   "Phoenix":["PHOENIX","HERA","EZRA","KANAN","SABINE","ZEB","CHOPPER","GARAZEB"],
