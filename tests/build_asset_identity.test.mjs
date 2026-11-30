@@ -18,20 +18,20 @@ try {
 
   const result = await stampBuildAssets(root, sha);
   assert.equal(result.buildId, sha);
-  assert.equal(result.cacheName, `holocron-static-${sha}`);
+  assert.equal(result.cacheName, "holocron-static-" + sha);
   assert.equal(result.versionedReferences, 4);
 
   const html = await readFile(path.join(root, "index.html"), "utf8");
   const sw = await readFile(path.join(root, "sw.js"), "utf8");
   const worker = await readFile(path.join(root, "modules", "worker.mjs"), "utf8");
-  for (const content of [html, sw, worker]) {
-    assert.equal((content.match(/(?:\\?|&)v=/g) || []).length, 4);
-    assert.equal(content.includes(sha), true);
-  }
-  assert.match(html, new RegExp(`app\\.css\\?v=${sha}`));
-  assert.match(html, /https:\\/\\/example\\.test\\/page\\?v=remote/);
-  assert.match(sw, new RegExp(`holocron-static-${sha}`));
-  assert.match(worker, new RegExp(`engine\\.mjs\\?v=${sha}`));
+  assert.equal(html.split("?v=").length - 1, 3);
+  assert.equal(sw.split("?v=").length - 1, 1);
+  assert.equal(worker.split("?v=").length - 1, 1);
+  for (const content of [html, sw, worker]) assert.equal(content.includes(sha), true);
+  assert.equal(html.includes("https://example.test/page?v=remote"), true);
+  assert.equal(html.includes("app.css?v=" + sha), true);
+  assert.equal(sw.includes("holocron-static-" + sha), true);
+  assert.equal(worker.includes("engine.mjs?v=" + sha), true);
 
   await assert.rejects(() => stampBuildAssets(root, "not-a-full-sha"), /SHA Git complet/);
   console.log("Build asset identity tests: OK");
