@@ -44,6 +44,9 @@ const coverageJob = quality.jobs?.['optimizer-profile-coverage'];
 assert.ok(coverageJob, 'The real profile coverage manifest must be validated in CI');
 assert.ok(coverageJob.steps.some(step => step.run?.includes('build-optimizer-profile-coverage.mjs')));
 assert.ok(Object.values(quality.jobs || {}).some(job => job.steps?.some(step => step.run?.includes('tests/search_index.test.mjs'))), 'Incremental Codex search regression tests must run in CI');
+const browserSmoke = quality.jobs?.['browser-smoke'];
+assert.ok(browserSmoke?.steps?.some(step => step.run?.includes('tests/visual_snapshots.mjs')), 'Desktop/mobile visual snapshots must run in CI');
+assert.ok(browserSmoke?.steps?.some(step => step.uses === 'actions/upload-artifact@v4'), 'Visual snapshots must be retained as a CI artifact');
 
 assert.ok(deployJob, 'A deploy job must exist');
 assert.match(deployJob.if, /conclusion\s*==\s*'success'/);
