@@ -422,6 +422,46 @@
     const exactSetConfigurations=rankedSetConfigurations(profile).filter(config=>config.exact);
     const fixedTargetMods=current.filter(mod=>!slots.includes(slotOf(mod)));
     const fixedTargetSetCounts=exchangeSetCounts(fixedTargetMods);
+    const beforeProjectionSummary=forgeProjectedModSpeed(character,profile,current);
+    const retainedSecondaryTotals={};
+    fixedTargetMods.forEach(mod=>{
+      for(let index=1;index<=4;index++){
+        const stat=mod[`secondary_${index}_stat`],value=Number(mod[`secondary_${index}_value`]);
+        if(!stat||!Number.isFinite(value))continue;
+        const normalized=key(exchangeStatName(stat));
+        retainedSecondaryTotals[normalized]=(retainedSecondaryTotals[normalized]||0)+value;
+      }
+    });
+    const missingModTargets={
+      slots:slots.map(slot=>{
+        const currentMod=currentBySlot.get(slot);
+        const currentSet=labelSet(currentMod?.set_name??currentMod?.set??'');
+        const currentSetCompatible=!!currentSet&&exactSetConfigurations.some(config=>Number(config.counts?.[currentSet])>0);
+        const sets=[...new Set(exactSetConfigurations
+          .filter(config=>Object.values(config.counts||{}).some(count=>Number(count)>0))
+          .flatMap(config=>Object.keys(config.counts||{}).filter(name=>Number(config.counts[name])>0)))];
+        const compatibleSets=sets.filter(name=>!currentSetCompatible||name===currentSet||state.mode==='primaries');
+        const primaries=primaryDistribution(profile,slot).filter(entry=>entry.weight>0)
+          .map(entry=>({name:entry.name,weight:entry.weight}));
+        return {slot,currentSet:currentSetCompatible?currentSet:'',preserveCurrentSet:currentSetCompatible,
+          sets:compatibleSets,primaries};
+      }),
+      secondaries:Object.entries(profile?.secondary_focus||{}).filter(([,expected])=>Number(expected)>0)
+        .map(([name,expected])=>{
+          const retained=retainedSecondaryTotals[key(exchangeStatName(name))]||0;
+          return {name,expected:Number(expected),retained,remaining:Math.max(0,Number(expected)-retained)};
+        }).sort((a,b)=>b.remaining-a.remaining),
+      speed:null
+    };
+    if(beforeProjectionSummary.complete&&Number.isFinite(Number(beforeProjectionSummary.baseSpeed))){
+      const retainedSpeed=fixedTargetMods.reduce((sum,mod)=>sum+modTotalSpeed(mod),0);
+      const guaranteedSpeedSetBonus=(fixedTargetSetCounts[labelSet('Speed')]||0)>=4
+        ? Number(beforeProjectionSummary.baseSpeed)*.1 : 0;
+      missingModTargets.speed={
+        minimumCombined:Math.max(0,Number(beforeProjectionSummary.total)-Number(beforeProjectionSummary.baseSpeed)-retainedSpeed-guaranteedSpeedSetBonus),
+        guaranteedSpeedSetBonus:guaranteedSpeedSetBonus>0
+      };
+    }
     const setCandidateCanImprove=mod=>{
       if(!exactSetConfigurations.length||beforeSetDistance===null)return true;
       const candidateSet=labelSet(mod?.set_name??mod?.set??'');
@@ -478,10 +518,9 @@
       sourceCount:source.length,eligibleBySlot,setFilteredBySlot,primaryFilteredBySlot,
       optionsBySlot:Object.fromEntries(slots.map(slot=>[LABELS[slot],(optionsBySlot.get(slot)||[]).length])),
       searchSpace:0,fullCandidateSearchSpace:0,tested:0,sampled:0,accepted:0,
-      searchStages:[],rejected:{},examples:[],rejectedCandidates:[]
+      searchStages:[],rejected:{},examples:[],rejectedCandidates:[],missingModTargets
     },reason:exchangeGacSourceDiagnostic()||('Aucun donneur vérifié compatible avec les filtres Kyber pour : '+empty.map(slot=>LABELS[slot]).join(', ')+'. Les GL et les usages GAC inconnus sont exclus.')};
-    const beforeProjectionSummary=forgeProjectedModSpeed(character,profile,current);
-    if(!beforeProjectionSummary.complete)return {proposals:[],reason:'La vitesse actuelle de la cible est non calculable : données de base ou mods incomplets.'};
+    if(!beforeProjectionSummary.complete)return {proposals:[],diagnostics:{missingModTargets},reason:'La vitesse actuelle de la cible est non calculable : données de base ou mods incomplets.'};
     const beforeSpeed=beforeProjectionSummary.total;
     let activeSlots=slots.slice();
     const targetPrimarySafe=chosen=>activeSlots.every(slot=>{
@@ -520,7 +559,7 @@
       searchMethod:'Recherche progressive : filtres Kyber sets puis primaires, puis échanges à un slot, paires et groupes plus larges ; aucun plafond par slot',searchStages:[],
       optionsBySlot:Object.fromEntries(slots.map(slot=>[LABELS[slot],(optionsBySlot.get(slot)||[]).length])),
       bestCandidateSpeedBySlot:Object.fromEntries(slots.map(slot=>[LABELS[slot],Math.max(0,...(optionsBySlot.get(slot)||[]).map(modTotalSpeed))])),
-      rejected:{},examples:[],rejectedCandidates:[]};
+      rejected:{},examples:[],rejectedCandidates:[],missingModTargets};
     const reject=(reason,detail='',score=null,metrics={})=>{
       diagnostics.rejected[reason]=(diagnostics.rejected[reason]||0)+1;
       if(detail&&diagnostics.examples.length<8&&!diagnostics.examples.some(item=>item.reason===reason))diagnostics.examples.push({reason,detail});
@@ -720,9 +759,37 @@
       (diagnostics.hitLimit?'<p class="visionnaire-search-limit">Limite atteinte : les résultats sont partiels. Le moteur ne prétend pas avoir exploré toutes les combinaisons du vivier retenu.</p>':'')+
       '</details>';
   }
+  function renderMissingModTargets(targets){
+    if(!targets)return '';
+    const format=value=>Number(value).toLocaleString('fr-FR',{maximumFractionDigits:1});
+    const slotMarkup=(targets.slots||[]).map(item=>
+      '<div><b>'+esc(LABELS[item.slot]||item.slot)+'</b>'+
+      '<span>Set : '+(item.preserveCurrentSet
+        ? 'conserver '+esc(item.currentSet)
+        : item.sets?.length?item.sets.map(esc).join(' / '):'aucun set exact exploitable dans la référence')+'</span>'+
+      '<span>Primaire : '+(item.primaries?.length
+        ? item.primaries.map(entry=>esc(entry.name)+' ('+format(entry.weight*100)+'%)').join(' / ')
+        :'distribution Kyber non publiée pour ce slot')+'</span></div>'
+    ).join('');
+    const secondaryMarkup=targets.secondaries?.length
+      ? '<ul>'+targets.secondaries.map(item=>'<li><b>'+esc(item.name)+'</b> : objectif Kyber cumulé '+format(item.expected)+
+        ' · déjà conservé '+format(item.retained)+' · reste à apporter ≥ '+format(item.remaining)+'</li>').join('')+'</ul>'
+      : '<p>SWGOH.GG ne fournit pas d’objectif secondaire exploitable pour ce personnage.</p>';
+    const speedMarkup=targets.speed
+      ? '<p>Vitesse cumulée à obtenir sur les '+(targets.slots||[]).length+' mod(s) recherché(s) : <b>≥ '+format(targets.speed.minimumCombined)+' V</b>'+
+        (targets.speed.guaranteedSpeedSetBonus?' (bonus du set Vitesse déjà garanti par les mods conservés).':' (plancher conservateur, sans compter un bonus de set Vitesse non garanti).')+'</p>'
+      : '<p>Plancher de vitesse non calculable avec certitude : aucune valeur n’est inventée.</p>';
+    return '<section class="visionnaire-missing-targets"><div class="visionnaire-section-kicker">MOD CIBLE À TROUVER · HORS DU VIVIER ACTUEL</div>'+
+      '<p>Ces critères décrivent le ou les mods à rechercher manuellement. Ils ne constituent pas une proposition d’échange et ne garantissent pas qu’un mod correspondant existe dans l’inventaire.</p>'+
+      '<div class="visionnaire-missing-target-slots">'+slotMarkup+'</div>'+
+      '<div class="visionnaire-missing-target-secondaries"><b>SECONDAIRES RECOMMANDÉES · OBJECTIFS CUMULÉS SUR LES 6 MODS</b>'+
+      '<p>SWGOH.GG publie ces priorités au niveau du build complet, pas une répartition fiable secondaire par secondaire pour chaque slot. Les valeurs restantes sont donc calculées après les mods qui resteront équipés.</p>'+
+      secondaryMarkup+'</div>'+speedMarkup+'</section>';
+  }
   function renderExchangeProposals(){
     if(state.searching)return '<div class="visionnaire-empty">Recherche progressive des échanges en cours… '+Number(state.searchProgress.tested||0).toLocaleString('fr-FR')+' / '+Number(state.searchProgress.limit||15000).toLocaleString('fr-FR')+' combinaisons compatibles vitesse évaluées · '+Number(state.searchProgress.sampled||0).toLocaleString('fr-FR')+' combinaisons distinctes parcourues. Tu peux laisser cette page ouverte : le navigateur reste disponible pendant le calcul.</div>';
-    if(!state.proposals.length)return (state.searchError?'<div class="visionnaire-empty">'+esc(state.searchError)+'</div>':'')+renderExchangeDiagnostics(state.diagnostics);
+    if(!state.proposals.length)return (state.searchError?'<div class="visionnaire-empty">'+esc(state.searchError)+'</div>':'')+
+      renderMissingModTargets(state.diagnostics?.missingModTargets)+renderExchangeDiagnostics(state.diagnostics);
     return '<div class="visionnaire-proposals">'+renderExchangeDiagnostics(state.diagnostics)+'<div class="visionnaire-section-kicker">ÉTAPE 4 · SCÉNARIOS CLASSÉS PAR INDICE HEURISTIQUE</div>'+
       state.proposals.map((proposal,index)=>'<article class="visionnaire-proposal"><header><b>SCÉNARIO '+(index+1)+' · '+proposal.score.verdict+'</b><span class="visionnaire-score"><small>INDICE HEURISTIQUE</small> '+proposal.score.score+'/100</span></header>'+
       '<div class="visionnaire-score-breakdown"><span>Référence sets / primaires <b>'+proposal.score.reference+'/100</b></span><span>Secondaires Kyber <b>'+(proposal.score.secondaryFocus===null?'ND':proposal.score.secondaryFocus+'/100')+'</b></span><span>Stats cible <b>'+proposal.score.targetStats+'/100</b></span><span>Coût donneurs <b>'+proposal.score.donorCost+'/100</b></span></div>'+
