@@ -1038,7 +1038,7 @@ async function loadRemotePlayer(){
     } catch (profileError) {
       log(`Pré-calcul Crinolo indisponible : ${profileError.message}. Les profils statiques restent soumis à la validation exacte.`);
     }
-    $('dataInfo').textContent=`Source: ${apiChars.length?'SWGOH.GG API JSON':'SWGOH.GG HTML'}${relay?' via Cloudflare Worker':''}${!apiMods.length?' · mods HTML secours':''}\nJoueur: ${title}\nAlly Code: ${fmt}\nPersonnages: ${chars.length}\nVaisseaux: ${ships.length}\nUnités totales: ${chars.length+ships.length}\nMods: ${mods.length}\nProfils Kyber disponibles dans cette version: ${Object.keys(profiles).length}`;
+    $('dataInfo').textContent=`Source: ${apiChars.length?'SWGOH.GG API JSON':'SWGOH.GG HTML'}${relay?' via Cloudflare Worker':''}${!apiMods.length?' · mods HTML secours':''}\nJoueur: ${title}\nAlly Code: ${fmt}\nPersonnages: ${chars.length}\nVaisseaux: ${ships.length}\nUnités totales: ${chars.length+ships.length}\nMods: ${mods.length}\nProfils Kyber disponibles dans cette version: ${Object.keys(profiles).length}\nFactions Crinolo: ${factionData?.source?.commit||'indisponible'}`;
     log(`TERMINÉ : ${chars.length} personnages, ${ships.length} vaisseaux, ${mods.length} mods exploitables.`);
     if(!mods.length)log('Aucun mod lisible : vérifier la disponibilité de l’API mods.');
     showPage('dashboard');window.dispatchEvent(new CustomEvent('holocron:data-updated'));return true;
