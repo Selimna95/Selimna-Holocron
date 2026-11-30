@@ -51,13 +51,14 @@ assert.ok(recommendation.sets.some(item => item.label === "Health ×4"));
 assert.ok(!recommendation.sets.some(item => item.label === "Double Health"));
 
 const distSource = extract(seigneur, "function forgeKyberSetDistribution(profile){", "\nfunction forgeKyberSetRules");
+const rulesSource = extract(seigneur, "function forgeKyberSetRules(profile){", "\nfunction forgeModSetConformity");
 const conformitySource = extract(seigneur, "function forgeModSetConformity(mod,profile){", "\nfunction forgeModPrimaryConformity");
 const setSandbox = {
   compactKey: value => String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, ""),
   kyberSetComposition: value => summarySandbox.kyberSetComposition(value),
   window: { HolocronModEngine: { canonicalSetFromMod: mod => mod.set_name, canonicalSet: value => String(value || "").toUpperCase() } }
 };
-vm.runInNewContext(distSource + "\n" + conformitySource + "\nthis.forgeKyberSetDistribution=forgeKyberSetDistribution; this.forgeModSetConformity=forgeModSetConformity;", setSandbox);
+vm.runInNewContext(distSource + "\n" + rulesSource + "\n" + conformitySource + "\nthis.forgeKyberSetDistribution=forgeKyberSetDistribution; this.forgeModSetConformity=forgeModSetConformity;", setSandbox);
 const profile = { sets: [
   { name: "Health", count: 6, weight: 0.9017 },
   { name: "Double Health", count: 4, weight: 0.0115 }
