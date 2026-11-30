@@ -15,6 +15,7 @@ try {
   ].join("\n"));
   await writeFile(path.join(root, "sw.js"), "const CACHE_NAME = 'holocron-static-__HOLOCRON_BUILD_ID__';\nconst ASSETS = ['./index.html?v=old-html'];");
   await writeFile(path.join(root, "modules", "worker.mjs"), 'import "./engine.mjs?v=old-engine";');
+  await writeFile(path.join(root, "notes.txt"), "Documentation may mention holocron-static-__HOLOCRON_BUILD_ID__ without defining a cache.");
 
   const result = await stampBuildAssets(root, sha);
   assert.equal(result.buildId, sha);
