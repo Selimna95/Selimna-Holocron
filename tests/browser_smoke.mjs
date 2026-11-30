@@ -378,6 +378,42 @@ try {
   assert.match(incompleteSpeedUi.card, /Données incomplètes/);
   assert.doesNotMatch(incompleteSpeedUi.card, /Sans Speed/);
 
+  // Disciple speed recap: the displayed buckets must match the engine's exact keys and boundaries.
+  const discipleSpeedBuckets = await page.evaluate(() => {
+    const make = speed => ({slot:"Square",set_name:"Health",level:15,primary_stat:"Offense",primary_value:50,
+      secondary_1_stat:"Speed",secondary_1_value:speed,
+      secondary_2_stat:"Protection",secondary_2_value:0,
+      secondary_3_stat:"Potency %",secondary_3_value:0,
+      secondary_4_stat:"Tenacity %",secondary_4_value:0});
+    const originalMods = mods;
+    try {
+      mods = [10,15,19,20,24,25].map(make);
+      const breakdown = speedBreakdown(mods);
+      renderAnalysisRecap();
+      const kpis = [...document.querySelectorAll("#analysisRecap .v18-kpi")].map(el => ({
+        label:el.querySelector("span")?.textContent?.trim(),
+        value:Number(el.querySelector("strong")?.textContent?.replace(/[^0-9.-]/g,""))
+      }));
+      const recapCards = [...document.querySelectorAll("#v18SpeedRecap [data-speed-category]")].map(el => ({
+        key:el.dataset.speedCategory,
+        className:el.className
+      }));
+      return {breakdown,kpis,recapCards};
+    } finally { mods = originalMods; }
+  });
+  assert.equal(discipleSpeedBuckets.breakdown["1_10"],1);
+  assert.equal(discipleSpeedBuckets.breakdown["11_15"],1);
+  assert.equal(discipleSpeedBuckets.breakdown["16_19"],1);
+  assert.equal(discipleSpeedBuckets.breakdown["20_24"],2);
+  assert.equal(discipleSpeedBuckets.breakdown["25plus"],1);
+  assert.deepEqual(discipleSpeedBuckets.kpis.slice(1,6).map(x=>x.value),[1,1,1,2,1],
+    "Disciple recap KPIs must use the same five speed buckets as speedBreakdown");
+  assert.deepEqual(discipleSpeedBuckets.kpis.slice(1,6).map(x=>x.label),
+    ["1 – 10 SPEED","11 – 15 SPEED","16 – 19 SPEED","20 – 24 SPEED","25+ SPEED"]);
+  assert.ok(discipleSpeedBuckets.recapCards.some(x=>x.key==="16_19" && x.className.includes("speed-16_19")));
+  assert.ok(discipleSpeedBuckets.recapCards.some(x=>x.key==="20_24" && x.className.includes("speed-20_24")));
+  assert.ok(discipleSpeedBuckets.recapCards.some(x=>x.key==="25plus" && x.className.includes("speed-25plus")));
+
   const discipleUnitSafety = await page.evaluate(() => {
     const make = secondary => ({slot:"Square",set_name:"Health",level:15,primary_stat:"Offense",primary_value:50,
       secondary_1_stat:secondary,secondary_1_value:secondary==="Offense %"?5:20,
