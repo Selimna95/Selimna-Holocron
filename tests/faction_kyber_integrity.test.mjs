@@ -55,7 +55,7 @@ const conformitySource = extract(seigneur, "function forgeModSetConformity(mod,p
 const setSandbox = {
   compactKey: value => String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, ""),
   kyberSetComposition: value => summarySandbox.kyberSetComposition(value),
-  window: { HolocronModEngine: { canonicalSetFromMod: mod => mod.set_name } }
+  window: { HolocronModEngine: { canonicalSetFromMod: mod => mod.set_name, canonicalSet: value => String(value || "").toUpperCase() } }
 };
 vm.runInNewContext(distSource + "\n" + conformitySource + "\nthis.forgeKyberSetDistribution=forgeKyberSetDistribution; this.forgeModSetConformity=forgeModSetConformity;", setSandbox);
 const profile = { sets: [
