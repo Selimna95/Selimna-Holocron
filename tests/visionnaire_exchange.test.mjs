@@ -234,6 +234,20 @@ const freeSearch=await runSearch(normalTarget,[],[],kyber,'sets',[],['Square','C
 assert.equal(freeSearch.proposals.length,0,'Unowned inventory mods must never become transfer candidates');
 assert.match(freeSearch.reason,/Aucun donneur vérifié/i);
 
+// If the target set is already correct and only the primary is wrong, the
+// candidate must keep that same set; equal set distance is intentionally valid.
+const primaryOnlyTarget={...normalTarget,baseId:'PRIMARY-ONLY-TARGET',mods:normalTarget.mods.map(mod=>({...mod}))};
+primaryOnlyTarget.mods.find(mod=>mod.slot==='Square').set_name='Speed';
+primaryOnlyTarget.mods.find(mod=>mod.slot==='Square').primary_stat='Health %';
+const primaryOnlyProfile={specific_sets:kyber.specific_sets,slots:{Square:{primaries:{Offense:1}}}};
+const sameSetPrimarySearch=await runSearch(primaryOnlyTarget,[],[
+  makeMod('same-set-good-primary','Square','Speed',20,'Offense %',5)
+],primaryOnlyProfile,'sets',[],['Square']);
+assert.ok(sameSetPrimarySearch.proposals.length>0,
+  'A wrong primary can be corrected while retaining the target’s already-correct set');
+assert.equal(sameSetPrimarySearch.proposals[0].transfers[0].set_name,'Speed',
+  'The candidate must keep the same Kyber-compatible set as the replaced mod');
+
 // The hard speed floor rejects a primary-only exchange that would lower total speed.
 const speedTarget={baseId:'GLLEIA',name:'Leia',gear_level:13,base_stats:{Speed:100,Health:1000},stat_components:{source:'Crinolo.stats.base+stats.gear',base:{Speed:100},gear:{Speed:0}}};
 speedTarget.mods=['Square','Arrow','Diamond','Triangle','Circle','Cross'].map((slot,i)=>makeMod('sp'+i,slot,'Speed',10,'Speed',5));
