@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 
 const TEXT_EXTENSIONS = new Set([".html", ".js", ".mjs", ".css", ".json", ".webmanifest", ".txt"]);
 const CACHE_MARKER = "holocron-static-__HOLOCRON_BUILD_ID__";
-const VERSIONED_LOCAL_URL = /(["'])([^"'()\s?#]+)\?v=([^"'()\s&#)]+)/g;
+const VERSIONED_LOCAL_URL = /(["'])([^"'()\\s?#]+)\\?v=([^"'()\\s&#)]+)/g;
 
 async function listFiles(root) {
   const entries = await readdir(root, { withFileTypes: true });
@@ -30,22 +30,22 @@ export async function stampBuildAssets(root, buildId) {
     let content = original;
     if (content.includes(CACHE_MARKER)) {
       cacheMarkerCount += content.split(CACHE_MARKER).length - 1;
-      content = content.replaceAll(CACHE_MARKER, \`holocron-static-\${buildId}\`);
+      content = content.replaceAll(CACHE_MARKER, "holocron-static-" + buildId);
     }
     content = content.replace(VERSIONED_LOCAL_URL, (match, quote, resource) => {
       if (/^(?:https?:)?\\/\\//i.test(resource) || /^(?:data:|blob:)/i.test(resource)) return match;
       versionedReferences += 1;
-      return \`\${quote}\${resource}?v=\${buildId}\`;
+      return quote + resource + "?v=" + buildId;
     });
     if (content !== original) await writeFile(file, content, "utf8");
   }
   if (cacheMarkerCount !== 1) {
-    throw new Error(\`Le marqueur du cache Service Worker doit apparaître exactement une fois (trouvé : \${cacheMarkerCount}).\`);
+    throw new Error("Le marqueur du cache Service Worker doit apparaître exactement une fois (trouvé : " + cacheMarkerCount + ").");
   }
   if (versionedReferences === 0) {
     throw new Error("Aucune ressource locale versionnée n'a été trouvée : impossible de garantir l'identité du cache.");
   }
-  return { buildId, filesScanned: files.length, versionedReferences, cacheName: \`holocron-static-\${buildId}\` };
+  return { buildId, filesScanned: files.length, versionedReferences, cacheName: "holocron-static-" + buildId };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
@@ -56,7 +56,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   } else {
     try {
       const result = await stampBuildAssets(root, buildId);
-      console.log(\`Build identity \${result.buildId}: \${result.versionedReferences} références locales harmonisées dans \${result.filesScanned} fichiers.\`);
+      console.log("Build identity " + result.buildId + ": " + result.versionedReferences + " références locales harmonisées dans " + result.filesScanned + " fichiers.");
     } catch (error) {
       console.error(error?.stack || error);
       process.exitCode = 1;
