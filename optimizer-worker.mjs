@@ -1,22 +1,12 @@
 import "./modules/mod-engine.js?v=0.3.34-crinolo-defense-components";
 import crinoloStatCalc from "./vendor/crinolo-stat-calc.mjs?v=1.0.0-crinolo-maintained";
 import { calculateCrinoloProfile } from "./modules/optimizer-progression.mjs?v=1.0.0-crinolo-dynamic";
+import { loadCrinoloGameData } from "./modules/crinolo-game-data.mjs?v=1.0.0-required";
 
 const CRINOLO_GAME_DATA_URL = new URL("./statCalcData/gameData.json", import.meta.url).href;
-const crinoloGameDataPromise = (async () => {
-  try {
-    const response = await fetch(CRINOLO_GAME_DATA_URL, { cache: "force-cache" });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const gameData = await response.json();
-    if (!gameData?.unitData || !gameData?.gearData || !gameData?.relicData) {
-      throw new Error("Structure gameData incomplète.");
-    }
-    crinoloStatCalc.setGameData(gameData);
-    return { gameData, error: null };
-  } catch (error) {
-    return { gameData: null, error: error?.message || String(error) };
-  }
-})();
+const crinoloGameDataPromise = loadCrinoloGameData(CRINOLO_GAME_DATA_URL, {
+  setGameData: gameData => crinoloStatCalc.setGameData(gameData),
+});
 
 let pyodideReadyPromise = null;
 function getPyodide() {
@@ -103,15 +93,12 @@ self.onmessage = async (event) => {
   try {
     if (data.type === "profile-batch") {
       self.postMessage({ id, type: "status", message: "Calcul des profils Crinolo du roster…" });
-      const crinoloData = await crinoloGameDataPromise;
-      if (!crinoloData.gameData) {
-        throw new Error(`Données de jeu Crinolo indisponibles (${crinoloData.error || "erreur inconnue"}).`);
-      }
+      const gameData = await crinoloGameDataPromise;
       const profiles = [];
       const errors = [];
       const characters = Array.isArray(data.characters) ? data.characters : [];
       for (const source of characters) {
-        const resolved = calculateCrinoloProfile(source || {}, crinoloStatCalc, crinoloData.gameData);
+        const resolved = calculateCrinoloProfile(source || {}, crinoloStatCalc, gameData);
         if (resolved.profile) profiles.push(resolved.profile);
         else errors.push({
           base_id: source?.data?.base_id || source?.base_id || source?.baseId || "",
@@ -122,6 +109,8 @@ self.onmessage = async (event) => {
       return;
     }
 
+    self.postMessage({ id, type: "status", message: "Vérification des données de jeu Crinolo…" });
+    const gameData = await crinoloGameDataPromise;
     self.postMessage({ id, type: "status", message: "Chargement du moteur Optimizer…" });
     const pyodide = await getPyodide();
 
@@ -129,16 +118,11 @@ self.onmessage = async (event) => {
     pyodide.globals.set("profile_json", JSON.stringify(data.profile || {}));
     pyodide.globals.set("base_stats_json", JSON.stringify(data.base_stats || {}));
     self.postMessage({ id, type: "status", message: "Calcul des statistiques de progression Crinolo…" });
-    const crinoloData = await crinoloGameDataPromise;
     let dynamicProfile = null;
-    let dynamicProfileError = crinoloData.error
-      ? `Données de jeu Crinolo indisponibles (${crinoloData.error}).`
-      : "";
-    if (crinoloData.gameData) {
-      const resolved = calculateCrinoloProfile(data.character_source || {}, crinoloStatCalc, crinoloData.gameData);
-      dynamicProfile = resolved.profile;
-      dynamicProfileError = resolved.error || "";
-    }
+    let dynamicProfileError = "";
+    const resolved = calculateCrinoloProfile(data.character_source || {}, crinoloStatCalc, gameData);
+    dynamicProfile = resolved.profile;
+    dynamicProfileError = resolved.error || "";
     pyodide.globals.set("dynamic_profile_json", JSON.stringify(dynamicProfile || {}));
     pyodide.globals.set("dynamic_profile_error", dynamicProfileError);
     pyodide.globals.set("current_target_mods_json", JSON.stringify(data.current_target_mods || []));

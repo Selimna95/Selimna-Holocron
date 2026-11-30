@@ -92,3 +92,28 @@ Le catalogue embarqué n'est pas un flux live. Il ne contient actuellement que K
 - Seigneur Sith marque explicitement « à vérifier » les conformités impossibles à établir faute de référence Kyber et conserve un set Speed complet si la vitesse de base est inconnue.
 - Sith’ari et Acolyte utilisent des additions numériques pour les vitesses projetées et les comparaisons.
 - Le moteur Python applique les bonus de set Speed (+10 % de vitesse de base) et Critical Damage (+30 points) et dispose de tests de non-régression associés.
+
+
+## Données Crinolo : génération locale de gameData.json
+
+Le Web Worker de l’optimiseur exige le fichier `statCalcData/gameData.json`. Il ne poursuit pas l’optimisation avec des profils de secours si ce fichier est absent, illisible ou incomplet : l’erreur est renvoyée explicitement à l’interface.
+
+Prérequis : Node.js 22 (même version majeure que celle utilisée par les contrôles GitHub Actions) et un accès Internet pour télécharger les données sources épinglées.
+
+Depuis la racine du dépôt, exécuter :
+
+```bash
+node scripts/build-crinolo-gamedata.mjs statCalcData/gameData.json
+```
+
+Le script récupère les collections du dépôt `swgoh-utils/gamedata` au commit fixé dans `scripts/build-crinolo-gamedata.mjs`, les transforme au format attendu par le calculateur Crinolo et écrit le JSON à l’emplacement demandé. Il crée le dossier de destination si nécessaire. Une construction incomplète ou une erreur de téléchargement termine avec un code de sortie non nul.
+
+Pour lancer ensuite l’application, démarrer le serveur HTTP local depuis la racine du dépôt :
+
+```bash
+python -m http.server 8000
+```
+
+Puis ouvrir `http://localhost:8000/`. Le fichier généré doit rester accessible à l’URL `/statCalcData/gameData.json`. Le workflow GitHub Pages reconstruit également ce fichier dans l’artefact de publication ; il n’est pas récupéré depuis un fichier de données supposé présent dans le dépôt.
+
+Si le Worker signale que les données Crinolo sont indisponibles, relancer la commande de génération et vérifier que le fichier produit est un JSON non vide contenant les sections `unitData`, `gearData` et `relicData`.
