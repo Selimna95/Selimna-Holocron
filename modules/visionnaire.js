@@ -94,6 +94,25 @@
   const primaryDistribution = (profile,slot) => Object.entries(profile?.slots?.[slot]?.primaries||{})
     .map(([name,weight])=>({name,weight:Number(weight)||0}))
     .sort((a,b)=>b.weight-a.weight);
+  // A mod is assessed independently: Kyber set data is a distribution of
+  // six-mod compositions, so a set is compliant when it appears in at least
+  // one observed composition. Counts still guide the recipient's final build,
+  // but must not mark every mod of an over/under-represented set as defective.
+  const modKyberConformity = (mod,profile) => {
+    const slot=slotOf(mod);
+    const setName=labelSet(mod?.set_name??mod?.set??'');
+    const configurations=rankedSetConfigurations(profile);
+    const hasSetReference=!!setName&&configurations.length>0;
+    const setOk=hasSetReference&&configurations.some(config=>Number(config.counts?.[setName])>0);
+    const distribution=primaryDistribution(profile,slot);
+    const hasPrimaryReference=distribution.length>0;
+    const primaryOk=!hasPrimaryReference||distribution.some(entry=>
+      statKey(entry.name,slot,true)===statKey(mod?.primary_stat,slot,false));
+    const setMismatch=hasSetReference&&!setOk;
+    const primaryMismatch=hasPrimaryReference&&!primaryOk;
+    return {slot,setName,hasSetReference,setOk,hasPrimaryReference,primaryOk,
+      setMismatch,primaryMismatch,eligible:setMismatch||primaryMismatch};
+  };
   const inspectCharacter = (character,profile) => {
     const configurations=rankedSetConfigurations(profile);
     const equipped=modsOf(character);
@@ -117,25 +136,21 @@
     const coverage=configurations.filter(x=>x.exact).reduce((sum,x)=>sum+x.weight,0);
     const setVerifiable=complete&&configurations.length>0&&(ranked.some(config=>config.exact&&config.distance===0)||coverage>=0.5);
     const expected=best?.counts||{};
-    const differingSets=setVerifiable&&!exactMatch
-      ? [...new Set([...Object.keys(expected),...Object.keys(currentCounts)])]
-          .filter(name=>(Number(expected[name])||0)!==(Number(currentCounts[name])||0))
-      : [];
     const slotRows=equipped.map(({slot,mod})=>{
-      const setName=labelSet(mod?.set_name??mod?.set??'');
+      const conformity=mod?modKyberConformity(mod,profile):null;
       const distribution=primaryDistribution(profile,slot);
+      const hasSetReference=!!conformity?.hasSetReference&&setVerifiable;
       const hasPrimaryReference=distribution.length>0;
       const currentPrimary=distribution.find(x=>statKey(x.name,slot,true)===statKey(mod?.primary_stat,slot,false));
       const primaryShare=currentPrimary?.weight||0;
-      const primaryOk=!hasPrimaryReference||primaryShare>0;
-      return {slot,mod,setOk:setVerifiable&&!differingSets.includes(setName),primaryOk,
-        primaryReference:currentPrimary||null,primaryShare,primaryDistribution:distribution,
-        hasSetReference:setVerifiable,hasPrimaryReference};
+      const primaryOk=!hasPrimaryReference||!!currentPrimary;
+      const setOk=hasSetReference&&!!conformity?.setOk;
+      return {slot,mod,setOk,primaryOk,primaryReference:currentPrimary||null,primaryShare,
+        primaryDistribution:distribution,hasSetReference,hasPrimaryReference};
     });
-    const setSlots=setVerifiable&&differingSets.length
-      ?slotRows.filter(x=>x.mod&&differingSets.includes(labelSet(x.mod.set_name??x.mod.set??''))):[];
+    const setSlots=slotRows.filter(x=>x.mod&&x.hasSetReference&&!x.setOk);
     const primarySlots=slotRows.filter(x=>x.hasPrimaryReference&&x.mod&&!x.primaryOk);
-    const setMismatch=setVerifiable&&!exactMatch;
+    const setMismatch=setSlots.length>0;
     const primaryVerifiable=slotRows.some(x=>x.hasPrimaryReference);
     const primaryMismatch=primarySlots.length>0;
     return {character,profile,slotRows,setSlots,primarySlots,setMismatch,primaryMismatch,
@@ -387,15 +402,20 @@
        typeof forgeProjectedModSpeed!=='function'||typeof isGalacticLegendCharacter!=='function')
       return {proposals:[],reason:'Les services partagés de donneurs ou de calcul de vitesse ne sont pas disponibles.'};
     const targetKey=characterKey(character);
+    // The donor pool contains equipped character mods only. A source mod is
+    // admitted only when that exact mod is non-compliant with its current
+    // owner's own verified Kyber reference (wrong set and/or wrong primary).
+    const ownerRowsByKey=new Map(state.rows.map(item=>[characterKey(item.character),item]));
     const source=forgeAllSourceMods(character).filter(mod=>{
       if(window.HolocronModEngine.normalizeMod(mod)?.complete!==true)return false;
       const ownerKey=mod?._sourceOwnerKey;
-      const isFree=!ownerKey&&(!mod?._sourceOwner||mod._sourceOwner==='Libre')&&mod?._sourcePriorityKnown===true;
-      if(!forgeSourceAllowedForSearch(mod,character)||(!isFree&&!ownerKey)||ownerKey===targetKey)return false;
-      const owner=isFree?null:rosterCharacters.find(c=>characterKey(c)===ownerKey);
-      if(!isFree&&(!owner||isGalacticLegendCharacter(owner)))return false;
-      if(!isFree&&(mod._sourcePriorityKnown!==true||!Number.isFinite(Number(mod._sourceUsage))))return false;
-      return true;
+      if(!ownerKey||ownerKey===targetKey||!forgeSourceAllowedForSearch(mod,character))return false;
+      const owner=rosterCharacters.find(c=>characterKey(c)===ownerKey);
+      if(!owner||isGalacticLegendCharacter(owner))return false;
+      if(mod._sourcePriorityKnown!==true||!Number.isFinite(Number(mod._sourceUsage)))return false;
+      const ownerProfile=ownerRowsByKey.get(ownerKey)?.profile;
+      if(!ownerProfile)return false;
+      return modKyberConformity(mod,ownerProfile).eligible;
     });
     const optionsBySlot=new Map(),setFilteredBySlot={},primaryFilteredBySlot={},eligibleBySlot={};
     const beforeSetDistance=exchangeSetDistance(current,profile);
@@ -406,6 +426,12 @@
       if(!exactSetConfigurations.length||beforeSetDistance===null)return true;
       const candidateSet=labelSet(mod?.set_name??mod?.set??'');
       if(!candidateSet)return true;
+      const targetMod=currentBySlot.get(slotOf(mod));
+      const targetSet=labelSet(targetMod?.set_name??targetMod?.set??'');
+      const targetSetIsKyber=!!targetSet&&exactSetConfigurations.some(config=>Number(config.counts?.[targetSet])>0);
+      // If the target's current set is already Kyber-compatible and only its
+      // primary is wrong, replacement must preserve that exact set.
+      if(targetSetIsKyber&&candidateSet!==targetSet)return false;
       // A candidate set must occur in at least one observed Kyber composition.
       // Consider every composition, not just the most popular one.
       const compatibleConfigurations=exactSetConfigurations.filter(config=>Number(config.counts?.[candidateSet])>0);
