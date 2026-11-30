@@ -19,7 +19,7 @@
   function createSearchIndex(){
     let source=null,entries=[];
     const prefixCache=new Map(),cacheLimit=64;
-    let metrics={builds:0,scored:0,cacheHits:0,incrementalQueries:0};
+    let metrics={builds:0,evaluated:0,scored:0,cacheHits:0,incrementalQueries:0};
     function setRecords(records,toText,toLabel){
       const next=Array.isArray(records)?records:[];
       if(source===next)return false;
@@ -60,6 +60,7 @@
       }
       const results=[];
       for(const entry of candidates){
+        metrics={...metrics,evaluated:metrics.evaluated+1};
         if(query&&!entry.text.includes(query))continue;
         const score=scoreSearchMatch(entry.label,entry.text,query);
         metrics={...metrics,scored:metrics.scored+1};
