@@ -37,16 +37,13 @@ assert.ok(!scoutTrooper.includes("Ewok"));
 assert.ok(!scoutTrooper.includes("Scoundrel"));
 
 const compositionSource = extract(core, "function kyberSetComposition(value){", "\nfunction kyberPageHasNoReference");
-const compact = "function compactKey(v){ return String(v??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,''); }";
 const summarySource = extract(core, "function optimizerRecommendationSummary(profile){", "\nfunction optimizerSlotKey");
 const summarySandbox = {};
 vm.runInNewContext(compositionSource + "\n" + summarySource + "\nthis.optimizerRecommendationSummary=optimizerRecommendationSummary;", summarySandbox);
-const recommendation = summarySandbox.optimizerRecommendationSummary({
-  sets: [
-    { name: "Health", count: 6, weight: 0.9017 },
-    { name: "Double Health", count: 4, weight: 0.0115 }
-  ]
-});
+const profileData = JSON.parse(await readFile(new URL("../python/kyber_profiles.json", import.meta.url), "utf8"));
+const profile = profileData["darth-bane"];
+assert.ok(profile, "The real local Darth Bane Kyber profile must exist");
+const recommendation = summarySandbox.optimizerRecommendationSummary(profile);
 assert.ok(recommendation.sets.some(item => item.label === "Health ×4"));
 assert.ok(!recommendation.sets.some(item => item.label === "Double Health"));
 
@@ -55,14 +52,9 @@ const rulesSource = extract(seigneur, "function forgeKyberSetRules(profile){", "
 const conformitySource = extract(seigneur, "function forgeModSetConformity(mod,profile){", "\nfunction forgeModPrimaryConformity");
 const setSandbox = {
   compactKey: value => String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, ""),
-  kyberSetComposition: value => summarySandbox.kyberSetComposition(value),
   window: { HolocronModEngine: { canonicalSetFromMod: mod => String(mod.set_name || '').toUpperCase(), canonicalSet: value => String(value || "").toUpperCase() } }
 };
 vm.runInNewContext(distSource + "\n" + rulesSource + "\n" + conformitySource + "\nthis.forgeKyberSetDistribution=forgeKyberSetDistribution; this.forgeModSetConformity=forgeModSetConformity;", setSandbox);
-const profile = { sets: [
-  { name: "Health", count: 6, weight: 0.9017 },
-  { name: "Double Health", count: 4, weight: 0.0115 }
-] };
 const distribution = setSandbox.forgeKyberSetDistribution(profile);
 assert.equal(distribution.length, 1, "Double Health must fold into the Health set");
 assert.equal(distribution[0].name, "Health");
