@@ -32,7 +32,8 @@ for(const [slot,name,isPercent] of kyberPrimaryLabels){
 assert.equal(actualStatKey('Defense','Diamond',true),actualStatKey('Defense %','Diamond',false),'Fixed Diamond Kyber shorthand resolves to Defense %');
 assert.ok(js.includes('function exchangeFinalStats'),'Full stat projection must exist');
 assert.ok(js.includes('function exchangeScenarioScore'),'Strategic scoring must exist');
-assert.ok(js.includes("const isFree=!ownerKey"),'Free inventory mods must be included');
+assert.ok(js.includes("if(!ownerKey||ownerKey===targetKey||!forgeSourceAllowedForSearch(mod,character))return false"),'Only equipped character mods may enter the donor pool');
+assert.ok(js.includes("return modKyberConformity(mod,ownerProfile).eligible"),'Each donor mod must fail its own owner’s Kyber set and/or primary check');
 assert.ok(js.includes('targetStatsBefore,targetStatsAfter,targetStatDeltas'),'Target full stat impact must be retained');
 assert.ok(js.includes('beforeStats,afterStats,statDeltas'),'Donor full stat impact must be retained');
 assert.ok(js.includes('b.score.score-a.score.score'),'Scenarios must rank by strategic score');
@@ -41,6 +42,8 @@ assert.ok(js.includes('exchangeSetBonusesPreserved(before,after)'),'Donor set bo
 assert.ok(!js.includes('visionnaireCandidatePriority'), 'The old donor/speed candidate comparator must be removed');
 assert.ok(!js.includes('diverse.length>=24')&&!js.includes('truncatedBySlot')&&!js.includes('candidatePoolTruncated'), 'The old diversity cap and truncation path must be removed');
 assert.ok(js.includes('setCandidateCanImprove')&&js.includes('setFilteredBySlot'), 'Exact Kyber set compositions must prefilter candidates before search');
+assert.ok(js.includes('targetSetIsKyber&&candidateSet!==targetSet'), 'A target mod with a correct set and wrong primary can only be replaced by the same set');
+assert.ok(js.includes('const setSlots=slotRows.filter(x=>x.mod&&x.hasSetReference&&!x.setOk)'), 'Set mismatch flags must identify only individual mods whose set is absent from Kyber compositions');
 assert.ok(js.includes('const setEligible=ordered.filter(setCandidateCanImprove);'), 'Set filtering must run in every Visionnaire mode, including primary-only issue selection');
 assert.ok(js.includes('const eligible=!reference.length?setEligible:'), 'Primary filtering must always follow set filtering whenever Kyber primary data exists');
 assert.ok(js.includes('Recherche progressive : filtres Kyber sets puis primaires, puis échanges à un slot, paires et groupes plus larges ; aucun plafond par slot'), 'Search must disclose the new Kyber-first candidate pipeline');
@@ -60,7 +63,7 @@ const evaluateStart=js.indexOf('const evaluateCombination=async combo=>');
 const combinationSetPosition=js.indexOf('const afterSetDistance=exchangeSetDistance(finalTarget,profile)',evaluateStart);
 const combinationPrimaryPosition=js.indexOf('if(!targetPrimarySafe(chosen))',evaluateStart);
 const combinationSpeedPosition=js.indexOf('const beforeProjection=forgeProjectedModSpeed',evaluateStart);
-assert.ok(js.includes("if(beforeSetDistance!==null&&afterSetDistance!==null&&(state.mode==='primaries'?afterSetDistance>beforeSetDistance:afterSetDistance>=beforeSetDistance))"), 'Set composition must be revalidated in every mode before primary and speed checks, without forcing an improvement in primary-only mode');
+assert.ok(js.includes("mayKeepSetDistance?afterSetDistance>beforeSetDistance:afterSetDistance>=beforeSetDistance"), 'Set composition must be revalidated while allowing an unchanged Kyber-compatible set during a primary-only correction');
 assert.ok(combinationSetPosition>evaluateStart&&combinationPrimaryPosition>combinationSetPosition&&combinationSpeedPosition>combinationPrimaryPosition,
   'Each full combination must pass its Kyber set and primary checks before speed projection');
 assert.ok(js.includes('candidateSpeedCeiling'), 'Search diagnostics must expose the maximum speed reachable from the current candidate pool');
@@ -121,6 +124,8 @@ assert.equal(new Set(realisticDonorPreferences.map(value=>value.toFixed(6))).siz
 
 const sampleStart=js.indexOf('  function visionnaireSampleIndex(');
 const sampleEnd=js.indexOf('  const $ =',sampleStart);
+const conformityStart=js.indexOf('  const modKyberConformity =');
+const conformityEnd=js.indexOf('  const inspectCharacter =',conformityStart);
 const buildStart=js.indexOf('  async function buildExchangeProposals');
 const buildEnd=js.indexOf('  function renderExchangeProposals',buildStart);
 const buildSandbox={
@@ -145,21 +150,33 @@ const buildSandbox={
   v176ModStatus:mods=>({status:mods.length===6?'FAIBLES':'INCOMPLETS'})
 };
 vm.createContext(buildSandbox);
-vm.runInContext(js.slice(sampleStart,sampleEnd)+'\n'+js.slice(start,end)+'\n'+js.slice(buildStart,buildEnd)+'\nthis.search=buildExchangeProposals;',buildSandbox);
+vm.runInContext(js.slice(sampleStart,sampleEnd)+'\n'+js.slice(start,end)+'\n'+js.slice(conformityStart,conformityEnd)+'\n'+js.slice(buildStart,buildEnd)+'\nthis.search=buildExchangeProposals;this.conformity=modKyberConformity;',buildSandbox);
 const makeMod=(id,slot,set,speed,primary='Speed',value=5)=>({game_id:id,slot,set_name:set,level:15,primary_stat:primary,primary_value:value,secondary_1_stat:'Speed',secondary_1_value:speed,secondary_2_stat:'Protection',secondary_2_value:0,secondary_3_stat:'Potency %',secondary_3_value:0,secondary_4_stat:'Tenacity %',secondary_4_value:0});
-async function runSearch(target,donorMods,freeMods,profile,mode='sets',glDonorMods=[],selectedSlots=['Square','Circle']){
+async function runSearch(target,donorMods,freeMods,profile,mode='sets',glDonorMods=[],selectedSlots=['Square','Circle'],unownedMods=[]){
   const donor={baseId:'DONOR',name:'Donneur',gear_level:13,base_stats:{Speed:100,Health:1000,Protection:1000,Offense:500,Potency:0.1,Tenacity:0.2,'Critical Damage':1.5},stat_components:{source:'Crinolo.stats.base+stats.gear',base:{Speed:100},gear:{Speed:0}}};
   donor.mods=donorMods;
   const glDonor={baseId:'GLDONOR',name:'Donneur GL',gear_level:13,base_stats:{Speed:100},stat_components:{source:'Crinolo.stats.base+stats.gear',base:{Speed:100},gear:{Speed:0}},mods:glDonorMods};
-  const roster=[target,...(donorMods.length?[donor]:[]),...(glDonorMods.length?[glDonor]:[])];
+  const extraDonors=freeMods.map((candidate,index)=>{
+    const owner={baseId:'EXTRA'+index,name:'Donneur supplémentaire '+index,gear_level:13,
+      base_stats:donor.base_stats,stat_components:donor.stat_components,
+      mods:['Square','Arrow','Diamond','Triangle','Circle','Cross'].map(slot=>slot===candidate.slot?candidate:
+        makeMod('extra-'+index+'-'+slot,slot,'Speed',10,'Speed',5))};
+    return owner;
+  });
+  const roster=[target,...(donorMods.length?[donor]:[]),...extraDonors,...(glDonorMods.length?[glDonor]:[])];
   const byOwner=new Map(roster.map(c=>[c.baseId,c.mods||[]]));
   const sources=[
     ...donorMods.map(m=>({...m,_sourceOwnerKey:'DONOR',_sourceOwner:'Donneur',_sourcePriorityKnown:true,_sourceUsage:12})),
+    ...extraDonors.flatMap(owner=>owner.mods.filter(m=>freeMods.some(candidate=>candidate.game_id===m.game_id))
+      .map(m=>({...m,_sourceOwnerKey:owner.baseId,_sourceOwner:owner.name,_sourcePriorityKnown:true,_sourceUsage:12}))),
     ...glDonorMods.map(m=>({...m,_sourceOwnerKey:'GLDONOR',_sourceOwner:'Donneur GL',_sourcePriorityKnown:true,_sourceUsage:0})),
-    ...freeMods.map(m=>({...m,_sourceOwnerKey:null,_sourceOwner:'Libre',_sourcePriorityKnown:true,_sourceUsage:0}))
+    ...unownedMods.map(m=>({...m,_sourceOwnerKey:null,_sourceOwner:'Libre',_sourcePriorityKnown:true,_sourceUsage:0}))
   ];
+  const donorProfile={specific_sets:[{name:'6 Health',counts:{Health:6},weight:1}],
+    slots:Object.fromEntries(['Square','Arrow','Diamond','Triangle','Circle','Cross'].map(slot=>[slot,{primaries:{[({Square:'Offense',Arrow:'Offense',Diamond:'Defense',Triangle:'Offense',Circle:'Health',Cross:'Potency'})[slot]]:1}}]))};
+  const rows=roster.filter(owner=>owner!==target).map(owner=>({character:owner,profile:donorProfile}));
   Object.assign(buildSandbox,{
-    state:{mode},rosterCharacters:roster,
+    state:{mode,rows},rosterCharacters:roster,
     getCharacterMods:c=>byOwner.get(c.baseId)||[],
     forgeAllSourceMods:()=>sources,
     forgeProjectedModSpeed:(c,_p,list)=>{
@@ -178,6 +195,18 @@ glTarget.mods=[
  makeMod('t5','Circle','Critical Damage',1,'Health',100),makeMod('t6','Cross','Potency',1,'Health',100)
 ];
 const kyber={specific_sets:[{name:'4 Speed + 2 Potency',counts:{Speed:4,Potency:2},weight:1}]};
+const donorReference={specific_sets:[{name:'6 Health',counts:{Health:6},weight:1}],
+  slots:{Square:{primaries:{Offense:1}}}};
+const modConformity=buildSandbox.conformity;
+assert.equal(modConformity(makeMod('compliant-mod','Square','Health',10,'Offense %',5),donorReference).eligible,false,
+  'A mod with its owner’s expected set and primary is not donor-eligible');
+assert.equal(modConformity(makeMod('wrong-primary-mod','Square','Health',10,'Speed',5),donorReference).eligible,true,
+  'A correct set with a wrong primary is donor-eligible');
+assert.equal(modConformity(makeMod('wrong-set-mod','Square','Speed',10,'Offense %',5),donorReference).eligible,true,
+  'A wrong set with a correct primary is donor-eligible');
+assert.equal(modConformity(makeMod('wrong-both-mod','Square','Speed',10,'Speed',5),donorReference).eligible,true,
+  'A mod with both a wrong set and wrong primary is donor-eligible');
+
 const weakDonor=['Square','Arrow','Diamond','Triangle','Circle','Cross'].map((slot,i)=>makeMod('d'+i,slot,'Speed',10,'Speed',10));
 const dangerousGlDonor=['Square','Arrow','Diamond','Triangle','Circle','Cross'].map((slot,i)=>makeMod('g'+i,slot,'Speed',25,'Speed',25));
 const glSearch=await runSearch(glTarget,weakDonor,[],kyber,'sets',dangerousGlDonor);
@@ -186,13 +215,40 @@ assert.equal(glSearch.proposals[0].donors[0].owner.baseId,'DONOR','The non-GL do
 assert.ok(glSearch.proposals[0].targetStatsAfter,'Recipient global stats are calculated');
 assert.ok(glSearch.proposals[0].donors[0].afterStats,'Donor global stats are calculated');
 
-// A non-GL recipient can use free inventory mods without creating a donor.
+// A donor's one defective mod may enter the pool; its five compliant mods must stay out.
+const mixedDonorMods=['Square','Arrow','Diamond','Triangle','Circle','Cross'].map(slot=>
+  slot==='Cross'
+    ? makeMod('only-bad-donor-mod',slot,'Potency',20,'Potency %',10)
+    : makeMod('compliant-donor-'+slot,slot,'Health',10,
+      ({Square:'Offense %',Arrow:'Offense %',Diamond:'Defense %',Triangle:'Offense %',Circle:'Health %'})[slot],5));
+const individualPoolSearch=await runSearch(glTarget,mixedDonorMods,[],kyber,'primaries',[],['Cross']);
+assert.equal(individualPoolSearch.diagnostics.sourceCount,1,
+  'The donor source pool must retain only the individual mod that is wrong against its owner’s reference');
+assert.equal(individualPoolSearch.diagnostics.eligibleBySlot['Croix'],1,
+  'A character with one defective mod must not donate its five individually compliant mods');
+
+
+// Unowned inventory mods are not part of Visionnaire's character-donor pool.
 const normalTarget={...glTarget,baseId:'JEDIKNIGHTLUKE',name:'Jedi Knight Luke',mods:glTarget.mods.map(m=>({...m,game_id:'n-'+m.game_id}))};
 const freeChoices=[makeMod('free-s','Square','Speed',10,'Speed',10),makeMod('free-c','Circle','Speed',10,'Speed',10)];
-const freeSearch=await runSearch(normalTarget,[],freeChoices,kyber);
-assert.ok(freeSearch.proposals.length>0,'A normal character can receive free inventory mods');
-assert.equal(freeSearch.proposals[0].freeMods,2);
-assert.equal(freeSearch.proposals[0].donors.length,0);
+const freeSearch=await runSearch(normalTarget,[],[],kyber,'sets',[],['Square','Circle'],freeChoices);
+assert.equal(freeSearch.proposals.length,0,'Unowned inventory mods must never become transfer candidates');
+assert.match(freeSearch.reason,/Aucun donneur vérifié/i);
+
+// If the target set is already correct and only the primary is wrong, the
+// candidate must keep that same set; equal set distance is intentionally valid.
+const primaryOnlyTarget={...normalTarget,baseId:'PRIMARY-ONLY-TARGET',mods:normalTarget.mods.map(mod=>({...mod}))};
+primaryOnlyTarget.mods.find(mod=>mod.slot==='Cross').set_name='Potency';
+primaryOnlyTarget.mods.find(mod=>mod.slot==='Cross').primary_stat='Health %';
+const primaryOnlyProfile={specific_sets:kyber.specific_sets,slots:{Cross:{primaries:{Potency:1}}}};
+const originalExchangeEngine=buildSandbox.window.HolocronModEngine;
+buildSandbox.window.HolocronModEngine={...sharedEngine,calculateFinalStats:source=>({complete:true,stats:source.base_stats||source})};
+const sameSetPrimarySearch=await runSearch(primaryOnlyTarget,mixedDonorMods,[],primaryOnlyProfile,'sets',[],['Cross']);
+buildSandbox.window.HolocronModEngine=originalExchangeEngine;
+assert.ok(sameSetPrimarySearch.proposals.length>0,
+  'A wrong primary can be corrected while retaining the target’s already-correct set: '+JSON.stringify(sameSetPrimarySearch));
+assert.equal(sameSetPrimarySearch.proposals[0].transfers[0].set_name,'Potency',
+  'The candidate must keep the same Kyber-compatible set as the replaced mod');
 
 // The hard speed floor rejects a primary-only exchange that would lower total speed.
 const speedTarget={baseId:'GLLEIA',name:'Leia',gear_level:13,base_stats:{Speed:100,Health:1000},stat_components:{source:'Crinolo.stats.base+stats.gear',base:{Speed:100},gear:{Speed:0}}};

@@ -25,6 +25,16 @@ Remplacer l'ancien Sith'ari par un assistant de décision guidé, en lecture seu
 
 ## Garde-fous prévus pour la recherche d'échanges
 
+### Éligibilité des mods — règle individuelle
+
+- Chaque mod équipé est comparé à la référence Kyber de son propriétaire actuel ; le personnage entier n'est jamais déclaré donneur sur la seule base d'un score global.
+- Un mod dont le set apparaît dans au moins une composition Kyber observée et dont la primaire correspond à la distribution de son slot est conforme et ne peut pas entrer dans le pool des donneurs.
+- Un mod devient éligible si son set n'apparaît dans aucune composition Kyber observée pour son propriétaire et/ou si sa primaire n'est pas observée pour ce slot.
+- Les compositions de sets Kyber étant publiées comme des distributions globales de six mods, l'éligibilité individuelle du set repose sur l'appartenance du set à au moins une composition observée ; les quantités restent utilisées pour évaluer la composition finale du receveur.
+- L'éligibilité du donneur et la compatibilité avec le receveur sont deux contrôles distincts. Un mod éligible chez son propriétaire ne peut être proposé que s'il respecte la référence du receveur.
+- Si le mod actuel du receveur possède déjà un set Kyber-compatible et que seule sa primaire est incorrecte, le remplacement doit conserver ce même set et apporter une primaire observée pour le slot.
+- Les mods non équipés (« libres ») et les mods de personnages sans référence Kyber vérifiable ne font pas partie du pool des donneurs.
+
 - Tous les personnages peuvent être des receveurs.
 - Les personnages GL ne peuvent jamais être donneurs.
 - Les donneurs sont classés selon leurs usages GAC connus, du plus faible au plus élevé.
