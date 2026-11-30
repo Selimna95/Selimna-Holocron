@@ -28,6 +28,8 @@ const STATIC_ASSETS = [
   './vendor/crinolo-stat-calc.mjs?v=1.0.0-crinolo-maintained',
   './vendor/CRINOLO-LICENSE.txt',
   './modules/search-index.js?v=1.0.0-incremental-prefix-cache',
+  './modules/faction-catalog.js?v=1.0.0-gamedata-factions',
+  './statCalcData/factionData.json',
   './modules/core.js?v=4.2.49-profile-coverage',
   './modules/acolyte.js?v=3.4.9-weak-donor-recipient',
   './modules/disciple.js?v=3.5.10-validated-gear-speed',
