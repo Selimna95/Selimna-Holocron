@@ -224,7 +224,7 @@ const mixedDonorMods=['Square','Arrow','Diamond','Triangle','Circle','Cross'].ma
 const individualPoolSearch=await runSearch(glTarget,mixedDonorMods,[],kyber,'primaries',[],['Cross']);
 assert.equal(individualPoolSearch.diagnostics.sourceCount,1,
   'The donor source pool must retain only the individual mod that is wrong against its owner’s reference');
-assert.equal(individualPoolSearch.diagnostics.eligibleBySlot['Carré'],1,
+assert.equal(individualPoolSearch.diagnostics.eligibleBySlot['Croix'],1,
   'A character with one defective mod must not donate its five individually compliant mods');
 
 
