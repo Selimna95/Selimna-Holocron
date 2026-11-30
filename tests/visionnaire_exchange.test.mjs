@@ -426,7 +426,7 @@ const missingTargetProfile={
 const missingTargetSearch=await runSearch(normalTarget,[],[],missingTargetProfile,'sets',[],['Square']);
 const missingTarget=missingTargetSearch.diagnostics.missingModTargets;
 assert.ok(missingTarget,'No-donor results must still produce a concrete target-mod specification');
-assert.deepEqual(Array.from(missingTarget.slots[0].sets),['Speed','Potency'],
+assert.deepEqual(Array.from(missingTarget.slots[0].sets),['speed','potency'],
   'The target specification must expose the sets observed in exact Kyber compositions');
 assert.deepEqual(Array.from(missingTarget.slots[0].primaries,entry=>entry.name),['Offense','Speed'],
   'The target specification must list the Kyber primaries for the selected slot');
@@ -448,7 +448,7 @@ const preserveSetSearch=await runSearch(preserveSetTarget,[],[],{
 },'sets',[],['Cross']);
 assert.equal(preserveSetSearch.diagnostics.missingModTargets.slots[0].preserveCurrentSet,true,
   'When the current set is Kyber-compatible and only the primary is wrong, the target must preserve that set');
-assert.deepEqual(Array.from(preserveSetSearch.diagnostics.missingModTargets.slots[0].sets),['Potency'],
+assert.deepEqual(Array.from(preserveSetSearch.diagnostics.missingModTargets.slots[0].sets),['potency'],
   'A primary-only correction must not recommend switching to another set');
 
 const unknownTargetSearch=await runSearch(normalTarget,[],[],{slots:{}},'sets',[],['Square']);
