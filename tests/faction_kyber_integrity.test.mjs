@@ -56,8 +56,10 @@ const setSandbox = {
 };
 vm.runInNewContext(distSource + "\n" + rulesSource + "\n" + conformitySource + "\nthis.forgeKyberSetDistribution=forgeKyberSetDistribution; this.forgeModSetConformity=forgeModSetConformity;", setSandbox);
 const distribution = setSandbox.forgeKyberSetDistribution(profile);
-assert.equal(distribution.length, 1, "Double Health must fold into the Health set");
-assert.equal(distribution[0].name, "Health");
+assert.equal(distribution.length, 4, "Double Health must fold into Health without dropping other observed sets");
+assert.ok(distribution.some(item => item.name === "Health"));
+assert.ok(!distribution.some(item => item.name === "Double Health"));
+assert.ok(["Offense", "Critical Damage", "Speed"].every(name => distribution.some(item => item.name === name)));
 assert.ok(Math.abs(distribution[0].weight - 0.9132) < 1e-9);
 assert.equal(setSandbox.forgeModSetConformity({ set_name: "Health" }, profile).ok, true);
 assert.equal(setSandbox.forgeModSetConformity({ set_name: "Double Health" }, profile).ok, false);
