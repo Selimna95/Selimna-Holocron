@@ -432,13 +432,14 @@
       // If the target's current set is already Kyber-compatible and only its
       // primary is wrong, replacement must preserve that exact set.
       if(targetSetIsKyber&&candidateSet!==targetSet)return false;
+      const mayKeepSetDistance=state.mode==='primaries'||(targetSetIsKyber&&candidateSet===targetSet);
       // A candidate set must occur in at least one observed Kyber composition.
       // Consider every composition, not just the most popular one.
       const compatibleConfigurations=exactSetConfigurations.filter(config=>Number(config.counts?.[candidateSet])>0);
       if(!compatibleConfigurations.length)return false;
       // With one selected slot there is no later candidate to complete a
       // singleton set, so compare the exact six-mod result immediately.
-      if(slots.length===1){const distance=exchangeSetDistance(fixedTargetMods.concat(mod),profile);return state.mode==='primaries'?distance<=beforeSetDistance:distance<beforeSetDistance;}
+      if(slots.length===1){const distance=exchangeSetDistance(fixedTargetMods.concat(mod),profile);return mayKeepSetDistance?distance<=beforeSetDistance:distance<beforeSetDistance;}
       const minimumUnavoidableDistance=Math.min(...compatibleConfigurations.map(config=>{
         const names=new Set([...Object.keys(config.counts||{}),...Object.keys(fixedTargetSetCounts),candidateSet]);
         let excess=0;
@@ -450,7 +451,7 @@
         }
         return excess;
       }));
-      return state.mode==='primaries'?minimumUnavoidableDistance<=beforeSetDistance:minimumUnavoidableDistance<beforeSetDistance;
+      return mayKeepSetDistance?minimumUnavoidableDistance<=beforeSetDistance:minimumUnavoidableDistance<beforeSetDistance;
     };
     for(const slot of slots){
       const ordered=[...new Map(source.filter(mod=>slotOf(mod)===slot&&exchangeModId(mod)!==exchangeModId(currentBySlot.get(slot)))
@@ -534,7 +535,14 @@
         // Revalidate the complete Kyber set composition and selected primaries
         // before invoking any speed projection for this combination.
         const afterSetDistance=exchangeSetDistance(finalTarget,profile);
-        if(beforeSetDistance!==null&&afterSetDistance!==null&&(state.mode==='primaries'?afterSetDistance>beforeSetDistance:afterSetDistance>=beforeSetDistance)){
+        const onlyPrimaryCorrections=activeSlots.every(slot=>{
+          const beforeMod=currentBySlot.get(slot),afterMod=chosen.find(mod=>slotOf(mod)===slot);
+          const beforeSet=labelSet(beforeMod?.set_name??beforeMod?.set??'');
+          const afterSet=labelSet(afterMod?.set_name??afterMod?.set??'');
+          return !!beforeSet&&beforeSet===afterSet&&exactSetConfigurations.some(config=>Number(config.counts?.[beforeSet])>0);
+        });
+        const mayKeepSetDistance=state.mode==='primaries'||onlyPrimaryCorrections;
+        if(beforeSetDistance!==null&&afterSetDistance!==null&&(mayKeepSetDistance?afterSetDistance>beforeSetDistance:afterSetDistance>=beforeSetDistance)){
           reject('reference_sets','La composition de sets ne se rapproche pas de Kyber');return;
         }
         if(!targetPrimarySafe(chosen)){reject('primaire_cible','Une primaire reçue n’est pas observée dans Kyber');return;}
