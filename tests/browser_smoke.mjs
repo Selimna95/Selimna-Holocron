@@ -50,6 +50,15 @@ try {
   await page.locator("#gateActivate").waitFor({ state: "visible" });
   assert.match(await page.title(), /Selimna’s Holocron/);
 
+  const searchIndexContract = await page.evaluate(() => {
+    const index = window.HolocronSearchIndex?.createSearchIndex?.();
+    if (!index) return null;
+    const records = [{ name: 'Darth Vader' }, { name: 'Darth Bane' }];
+    index.setRecords(records, row => JSON.stringify(row), row => row.name);
+    return index.search('darth b').map(item => item.record.name);
+  });
+  assert.deepEqual(searchIndexContract, ['Darth Bane'], 'The incremental search index must load before the application core');
+
   // Seigneur's bridge must load the freshly collected full GAC unit/fleet usage snapshot.
   const gacBridge = await page.evaluate(async () => {
     const data = await window.__SWGOH_GAC_USAGE_READY__;
