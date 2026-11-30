@@ -52,6 +52,9 @@ jobs:
       - run: node tests/search_index.test.mjs
       - run: node --check tests/kyber_parser.test.mjs
       - run: node tests/kyber_parser.test.mjs
+      - run: node --check modules/faction-catalog.js
+      - run: node --check tests/faction_catalog.test.mjs
+      - run: node tests/faction_catalog.test.mjs
       - run: node --check tests/faction_kyber_integrity.test.mjs
       - run: node tests/faction_kyber_integrity.test.mjs
       - run: node --check modules/acolyte.js
