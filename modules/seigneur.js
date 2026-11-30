@@ -343,9 +343,8 @@ function forgeKyberSetDistribution(profile){
     if(!name||!Number.isFinite(weight)||weight<=0)continue;
     // SWGOH.GG may label a four-piece Health composition "Double Health".
     // It is not a distinct mod set: those four mods still belong to Health.
-    const composition=kyberSetComposition(name);
-    const parts=Object.entries(composition);
-    const decoded=/^(?:Double|Triple)\s+/i.test(name)&&parts.length===1?parts[0][0]:name;
+    const shorthand=name.match(/^(?:Double|Triple)\s+(.+)$/i);
+    const decoded=shorthand?shorthand[1].trim():name;
     const key=compactKey(decoded);
     if(!key)continue;
     const previous=normalized.get(key);
