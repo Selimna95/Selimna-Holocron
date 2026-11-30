@@ -101,3 +101,18 @@
 .visionnaire-refresh{padding:10px 12px;border:1px solid #65404a;background:#21191c;color:#e7c4c8;font-size:10px;font-weight:700;letter-spacing:.09em;cursor:pointer}
 .visionnaire-refresh:hover:not(:disabled){background:#342126;border-color:#a85c69}
 .visionnaire-refresh:disabled{opacity:.55;cursor:wait}
+
+
+/* V4.1.63 — actionable missing-mod target when no safe exchange exists */
+.visionnaire-missing-targets{display:grid;gap:12px;margin:18px 0;padding:15px;background:#151315;border:1px solid #6b4a50;border-left:3px solid #bd6875}
+.visionnaire-missing-targets>.visionnaire-section-kicker{color:#e1a3aa}
+.visionnaire-missing-targets>p,.visionnaire-missing-target-secondaries>p{margin:0;color:#b9afb0;font-size:11px;line-height:1.55}
+.visionnaire-missing-target-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.visionnaire-missing-target-slots>div{display:grid;gap:7px;padding:11px;background:#1d1a1c;border:1px solid #393034;min-width:0}
+.visionnaire-missing-target-slots>div>b{color:#e3b2b6;font-size:11px;letter-spacing:.1em}
+.visionnaire-missing-target-slots>div>span{color:#e2dddd;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+.visionnaire-missing-target-secondaries{display:grid;gap:8px;padding:12px;background:#1c191b;border:1px solid #393034}
+.visionnaire-missing-target-secondaries>b{color:#d49aa0;font-size:10px;letter-spacing:.1em}
+.visionnaire-missing-target-secondaries ul{display:grid;gap:5px;margin:0;padding-left:18px;color:#e2dddd;font-size:11px}
+.visionnaire-missing-targets>p:last-child{padding:9px;background:#211d19;border-left:2px solid #a77d58}
+@media(max-width:720px){.visionnaire-missing-target-slots{grid-template-columns:1fr}}
