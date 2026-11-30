@@ -43,6 +43,7 @@ assert.ok(stampStep > writableStep && stampStep < artifactStep, 'All local asset
 const coverageJob = quality.jobs?.['optimizer-profile-coverage'];
 assert.ok(coverageJob, 'The real profile coverage manifest must be validated in CI');
 assert.ok(coverageJob.steps.some(step => step.run?.includes('build-optimizer-profile-coverage.mjs')));
+assert.ok(Object.values(quality.jobs || {}).some(job => job.steps?.some(step => step.run?.includes('tests/search_index.test.mjs'))), 'Incremental Codex search regression tests must run in CI');
 
 assert.ok(deployJob, 'A deploy job must exist');
 assert.match(deployJob.if, /conclusion\s*==\s*'success'/);
