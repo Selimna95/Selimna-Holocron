@@ -244,7 +244,7 @@ const sameSetPrimarySearch=await runSearch(primaryOnlyTarget,[],[
   makeMod('same-set-good-primary','Square','Speed',20,'Offense %',5)
 ],primaryOnlyProfile,'sets',[],['Square']);
 assert.ok(sameSetPrimarySearch.proposals.length>0,
-  'A wrong primary can be corrected while retaining the target’s already-correct set');
+  'A wrong primary can be corrected while retaining the target’s already-correct set: '+JSON.stringify(sameSetPrimarySearch));
 assert.equal(sameSetPrimarySearch.proposals[0].transfers[0].set_name,'Speed',
   'The candidate must keep the same Kyber-compatible set as the replaced mod');
 
