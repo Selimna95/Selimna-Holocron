@@ -422,7 +422,6 @@
     const exactSetConfigurations=rankedSetConfigurations(profile).filter(config=>config.exact);
     const fixedTargetMods=current.filter(mod=>!slots.includes(slotOf(mod)));
     const fixedTargetSetCounts=exchangeSetCounts(fixedTargetMods);
-    const beforeProjectionSummary=forgeProjectedModSpeed(character,profile,current);
     const retainedSecondaryTotals={};
     fixedTargetMods.forEach(mod=>{
       for(let index=1;index<=4;index++){
@@ -453,15 +452,6 @@
         }).sort((a,b)=>b.remaining-a.remaining),
       speed:null
     };
-    if(beforeProjectionSummary.complete&&beforeProjectionSummary.baseSpeed!=null&&Number.isFinite(Number(beforeProjectionSummary.baseSpeed))&&Number(beforeProjectionSummary.baseSpeed)>0){
-      const retainedSpeed=fixedTargetMods.reduce((sum,mod)=>sum+modTotalSpeed(mod),0);
-      const guaranteedSpeedSetBonus=(fixedTargetSetCounts[labelSet('Speed')]||0)>=4
-        ? Number(beforeProjectionSummary.baseSpeed)*.1 : 0;
-      missingModTargets.speed={
-        minimumCombined:Math.max(0,Number(beforeProjectionSummary.total)-Number(beforeProjectionSummary.baseSpeed)-retainedSpeed-guaranteedSpeedSetBonus),
-        guaranteedSpeedSetBonus:guaranteedSpeedSetBonus>0
-      };
-    }
     const setCandidateCanImprove=mod=>{
       if(!exactSetConfigurations.length||beforeSetDistance===null)return true;
       const candidateSet=labelSet(mod?.set_name??mod?.set??'');
@@ -512,6 +502,18 @@
       // No speed ranking, diversity sampling, or per-slot candidate cap:
       // every mod surviving the selected Kyber filters enters the search.
       optionsBySlot.set(slot,eligible);
+    }
+    // Preserve the pipeline contract: Kyber set and primary filters run before
+    // any expensive speed projection, even when no candidate survives.
+    const beforeProjectionSummary=forgeProjectedModSpeed(character,profile,current);
+    if(beforeProjectionSummary.complete&&beforeProjectionSummary.baseSpeed!=null&&Number.isFinite(Number(beforeProjectionSummary.baseSpeed))&&Number(beforeProjectionSummary.baseSpeed)>0){
+      const retainedSpeed=fixedTargetMods.reduce((sum,mod)=>sum+modTotalSpeed(mod),0);
+      const guaranteedSpeedSetBonus=(fixedTargetSetCounts[labelSet('Speed')]||0)>=4
+        ? Number(beforeProjectionSummary.baseSpeed)*.1 : 0;
+      missingModTargets.speed={
+        minimumCombined:Math.max(0,Number(beforeProjectionSummary.total)-Number(beforeProjectionSummary.baseSpeed)-retainedSpeed-guaranteedSpeedSetBonus),
+        guaranteedSpeedSetBonus:guaranteedSpeedSetBonus>0
+      };
     }
     const empty=slots.filter(slot=>!(optionsBySlot.get(slot)||[]).length);
     if(empty.length)return {proposals:[],diagnostics:{
