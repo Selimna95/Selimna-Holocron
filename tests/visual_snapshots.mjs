@@ -13,7 +13,7 @@ async function capture(viewport, name, page, pageId) {
     await page.evaluate(id => showPage(id), pageId);
     await page.locator(`#${pageId}`).waitFor({ state: "visible" });
   }
-  await page.evaluate(() => document.fonts?.ready);
+  await page.evaluate(() => document.fonts?.ready.then(() => true));
   const metrics = await page.evaluate(({ name, pageId }) => {
     const rect = selector => {
       const node = document.querySelector(selector);
@@ -65,7 +65,8 @@ try {
       viewport: { width: viewport.width, height: viewport.height },
       reducedMotion: "reduce"
     });
-    page.on("pageerror", error => { throw error; });
+    const pageErrors = [];
+    page.on("pageerror", error => pageErrors.push(error.message));
     await page.route("https://cdn.jsdelivr.net/pyodide/**", route =>
       route.fulfill({ status: 200, contentType: "text/javascript", body: "export async function loadPyodide(){return {FS:{writeFile(){}},runPython(){},globals:{set(){}},runPythonAsync:async()=>\"[]\"}}" })
     );
@@ -85,6 +86,7 @@ try {
     await capture(viewport.name, "sanctuaire", page, "dashboard");
     await capture(viewport.name, "codex", page, "data");
     await capture(viewport.name, "visionnaire", page, "visionnaire");
+    assert.deepEqual(pageErrors, [], `${viewport.name}: browser page errors`);
     await page.close();
   }
   await writeFile(`${output}/layout-snapshots.json`, JSON.stringify(snapshots, null, 2) + "\n");
