@@ -12,12 +12,14 @@ const pinnedData = {
   schemaVersion: 1,
   source: { repository: "swgoh-utils/gamedata", commit: "pinned-test-commit" },
   units: {
-    KYLOREN: ["affiliation_firstorder", "profession_sith"],
+    KYLOREN: ["affiliation_firstorder"],
+    DARTHSIDIOUS: ["profession_sith"],
     EWOKSCOUT: ["species_ewok"],
     SAKURA: []
   }
 };
-assert.deepEqual(Array.from(catalog.forCharacter({ baseId: "KYLOREN", name: "Kylo Ren" }, pinnedData)), ["First Order", "Sith"]);
+assert.deepEqual(Array.from(catalog.forCharacter({ baseId: "KYLOREN", name: "Kylo Ren" }, pinnedData)), ["First Order"]);
+assert.deepEqual(Array.from(catalog.forCharacter({ baseId: "DARTHSIDIOUS", name: "Darth Sidious" }, pinnedData)), ["Sith"]);
 assert.deepEqual(Array.from(catalog.forCharacter({ baseId: "EWOKSCOUT", name: "Ewok Scout" }, pinnedData)), ["Ewok"]);
 assert.deepEqual(Array.from(catalog.forCharacter({ baseId: "SAKURA", name: "Sakura Sith" }, pinnedData)), []);
 assert.deepEqual(Array.from(catalog.forCharacter({ baseId: "UNKNOWN", name: "Darth Unknown" }, pinnedData)), [],
