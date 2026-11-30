@@ -96,6 +96,14 @@ jobs:
       - name: Serve the static app
         run: python -m http.server 8765 --bind 127.0.0.1 > /tmp/holocron-http.log 2>&1 & echo $! > /tmp/holocron-http.pid
       - run: node tests/browser_smoke.mjs
+      - name: Capture desktop and mobile visual snapshots
+        run: node tests/visual_snapshots.mjs
+      - name: Upload visual snapshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: holocron-visual-snapshots
+          path: visual-snapshots/
+          if-no-files-found: error
 
   optimizer-profile-coverage:
     runs-on: ubuntu-latest
