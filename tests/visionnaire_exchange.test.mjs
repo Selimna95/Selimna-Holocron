@@ -173,7 +173,7 @@ async function runSearch(target,donorMods,freeMods,profile,mode='sets',glDonorMo
     ...unownedMods.map(m=>({...m,_sourceOwnerKey:null,_sourceOwner:'Libre',_sourcePriorityKnown:true,_sourceUsage:0}))
   ];
   const donorProfile={specific_sets:[{name:'6 Health',counts:{Health:6},weight:1}],
-    slots:Object.fromEntries(['Square','Arrow','Diamond','Triangle','Circle','Cross'].map(slot=>[slot,{primaries:{Offense:1}}]))};
+    slots:Object.fromEntries(['Square','Arrow','Diamond','Triangle','Circle','Cross'].map(slot=>[slot,{primaries:{[slot==='Diamond'?'Defense':'Offense']:1}}]))};
   const rows=roster.filter(owner=>owner!==target).map(owner=>({character:owner,profile:donorProfile}));
   Object.assign(buildSandbox,{
     state:{mode,rows},rosterCharacters:roster,
@@ -219,7 +219,7 @@ assert.ok(glSearch.proposals[0].donors[0].afterStats,'Donor global stats are cal
 const mixedDonorMods=['Square','Arrow','Diamond','Triangle','Circle','Cross'].map(slot=>
   slot==='Square'
     ? makeMod('only-bad-donor-mod',slot,'Speed',20,'Speed',10)
-    : makeMod('compliant-donor-'+slot,slot,'Health',10,'Offense %',5));
+    : makeMod('compliant-donor-'+slot,slot,'Health',10,slot==='Diamond'?'Defense %':'Offense %',5));
 const individualPoolSearch=await runSearch(glTarget,mixedDonorMods,[],kyber,'sets',[],['Square']);
 assert.equal(individualPoolSearch.diagnostics.sourceCount,1,
   'The donor source pool must retain only the individual mod that is wrong against its owner’s reference');
