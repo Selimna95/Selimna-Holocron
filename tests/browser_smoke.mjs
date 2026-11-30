@@ -290,11 +290,11 @@ try {
   await page.locator('#visionnaireRoot [data-character="TESTJEDI"]').click();
   assert.equal(await page.locator('#visionnaireRoot .visionnaire-selected').count(), 1);
   const selectedBefore = await page.locator('#visionnaireRoot [data-slot].selected').count();
-  assert.equal(selectedBefore, 4, "The slots with set or primary mismatches must be preselected.");
-  await page.locator('#visionnaireRoot [data-slot="Square"]').click();
-  assert.equal(await page.locator('#visionnaireRoot [data-slot].selected').count(), 3,
-    "The user must be able to remove a preselected slot.");
-  await page.locator('#visionnaireRoot [data-slot="Square"]').click();
+  assert.equal(selectedBefore, 2, "Only the individual mods with a non-Kyber set or primary must be preselected.");
+  await page.locator('#visionnaireRoot [data-slot="Circle"]').click();
+  assert.equal(await page.locator('#visionnaireRoot [data-slot].selected').count(), 1,
+    "The user must be able to remove an individually non-compliant mod slot.");
+  await page.locator('#visionnaireRoot [data-slot="Circle"]').click();
   for (const slot of ["Arrow", "Circle", "Cross"]) {
     await page.locator('#visionnaireRoot [data-slot="' + slot + '"]').click();
   }
