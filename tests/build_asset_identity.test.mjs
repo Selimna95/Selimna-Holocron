@@ -25,6 +25,7 @@ try {
   const html = await readFile(path.join(root, "index.html"), "utf8");
   const sw = await readFile(path.join(root, "sw.js"), "utf8");
   const worker = await readFile(path.join(root, "modules", "worker.mjs"), "utf8");
+  const notes = await readFile(path.join(root, "notes.txt"), "utf8");
   assert.equal(html.split("?v=").length - 1, 3);
   assert.equal(sw.split("?v=").length - 1, 1);
   assert.equal(worker.split("?v=").length - 1, 1);
@@ -33,6 +34,7 @@ try {
   assert.equal(html.includes("app.css?v=" + sha), true);
   assert.equal(sw.includes("holocron-static-" + sha), true);
   assert.equal(worker.includes("engine.mjs?v=" + sha), true);
+  assert.equal(notes.includes("holocron-static-__HOLOCRON_BUILD_ID__"), true);
 
   await assert.rejects(() => stampBuildAssets(root, "not-a-full-sha"), /SHA Git complet/);
   console.log("Build asset identity tests: OK");
