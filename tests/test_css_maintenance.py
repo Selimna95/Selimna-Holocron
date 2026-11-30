@@ -35,8 +35,18 @@ class CssMaintenanceTests(unittest.TestCase):
         app = html.index('href="app.css?')
         visionnaire = html.index('href="visionnaire.css?')
         shared = html.index('href="holocron-system.css?')
+        entrance = html.index('href="entrance.css?')
         self.assertLess(app, visionnaire)
         self.assertLess(visionnaire, shared)
+        self.assertLess(shared, entrance)
+        self.assertNotIn("holocron-static.css", html)
+
+    def test_static_chamber_overrides_are_consolidated_after_entrance_rules(self):
+        entrance = (ROOT / "entrance.css").read_text(encoding="utf-8")
+        self.assertIn("Static Holocron chamber presentation", entrance)
+        self.assertIn("#holocronChambers {", entrance)
+        self.assertIn("animation: none !important", entrance)
+        self.assertFalse((ROOT / "holocron-static.css").exists())
 
     def test_visionnaire_logic_remains_separate_from_its_visual_styles(self):
         visionnaire_js = (ROOT / "modules" / "visionnaire.js").read_text(encoding="utf-8")
