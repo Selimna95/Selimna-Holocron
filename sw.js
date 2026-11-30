@@ -4,7 +4,7 @@
 // Previous Visionnaire cache: holocron-static-v4.4.42-visionnaire-diagnostics
 // Previous cache: holocron-static-v4.4.82-acolyte-weak-donor-recipient
 // Previous cache: holocron-static-v4.4.98-batched-mod-engine
-const CACHE_NAME = 'holocron-static-v4.4.132-visionnaire-speed-prefilter';
+const CACHE_NAME = 'holocron-static-__HOLOCRON_BUILD_ID__';
 const STATIC_ASSETS = [
   './',
   './index.html',

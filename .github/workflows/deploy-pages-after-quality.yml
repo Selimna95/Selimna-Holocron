@@ -49,6 +49,9 @@ jobs:
       - name: Build Optimizer profile coverage manifest
         run: node scripts/build-optimizer-profile-coverage.mjs python/optimizer_profiles.json ./_site/statCalcData/gameData.json ./_site/statCalcData/optimizer_profile_coverage.json
 
+      - name: Stamp all local assets with the tested source commit identity
+        run: node scripts/stamp-build-assets.mjs ./_site "${{ github.event.workflow_run.head_sha }}"
+
       - name: Upload the tested site artifact
         uses: actions/upload-pages-artifact@v3
         with:
