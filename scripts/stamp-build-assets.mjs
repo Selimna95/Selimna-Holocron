@@ -28,7 +28,7 @@ export async function stampBuildAssets(root, buildId) {
   for (const file of files) {
     const original = await readFile(file, "utf8");
     let content = original;
-    if (content.includes(CACHE_MARKER)) {
+    if (file === path.join(root, "sw.js") && content.includes(CACHE_MARKER)) {
       cacheMarkerCount += content.split(CACHE_MARKER).length - 1;
       content = content.replaceAll(CACHE_MARKER, "holocron-static-" + buildId);
     }
