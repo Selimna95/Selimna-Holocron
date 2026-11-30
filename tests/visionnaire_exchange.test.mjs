@@ -241,7 +241,10 @@ const primaryOnlyTarget={...normalTarget,baseId:'PRIMARY-ONLY-TARGET',mods:norma
 primaryOnlyTarget.mods.find(mod=>mod.slot==='Cross').set_name='Potency';
 primaryOnlyTarget.mods.find(mod=>mod.slot==='Cross').primary_stat='Health %';
 const primaryOnlyProfile={specific_sets:kyber.specific_sets,slots:{Cross:{primaries:{Potency:1}}}};
+const originalExchangeEngine=buildSandbox.window.HolocronModEngine;
+buildSandbox.window.HolocronModEngine={...sharedEngine,calculateFinalStats:source=>({complete:true,stats:source.base_stats||source})};
 const sameSetPrimarySearch=await runSearch(primaryOnlyTarget,mixedDonorMods,[],primaryOnlyProfile,'sets',[],['Cross']);
+buildSandbox.window.HolocronModEngine=originalExchangeEngine;
 assert.ok(sameSetPrimarySearch.proposals.length>0,
   'A wrong primary can be corrected while retaining the target’s already-correct set: '+JSON.stringify(sameSetPrimarySearch));
 assert.equal(sameSetPrimarySearch.proposals[0].transfers[0].set_name,'Potency',
