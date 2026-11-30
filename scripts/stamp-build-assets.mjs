@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 
 const TEXT_EXTENSIONS = new Set([".html", ".js", ".mjs", ".css", ".json", ".webmanifest", ".txt"]);
 const CACHE_MARKER = "holocron-static-__HOLOCRON_BUILD_ID__";
-const VERSIONED_LOCAL_URL = /(["'])([^"'()\\s?#]+)\\?v=([^"'()\\s&#)]+)/g;
+const VERSIONED_LOCAL_URL = /(["'])([^"'()\s?#]+)\?v=([^"'()\s&#)]+)/g;
 
 async function listFiles(root) {
   const entries = await readdir(root, { withFileTypes: true });
@@ -33,7 +33,7 @@ export async function stampBuildAssets(root, buildId) {
       content = content.replaceAll(CACHE_MARKER, "holocron-static-" + buildId);
     }
     content = content.replace(VERSIONED_LOCAL_URL, (match, quote, resource) => {
-      if (/^(?:https?:)?\\/\\//i.test(resource) || /^(?:data:|blob:)/i.test(resource)) return match;
+      if (/^(?:https?:)?\/\//i.test(resource) || /^(?:data:|blob:)/i.test(resource)) return match;
       versionedReferences += 1;
       return quote + resource + "?v=" + buildId;
     });
