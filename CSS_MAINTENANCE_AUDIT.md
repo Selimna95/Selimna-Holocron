@@ -27,7 +27,7 @@ Ces chiffres sont des garde-fous de maintenance, pas un nombre de bugs confirmé
 
 ## Validation visuelle
 
-Le workflow `browser-smoke` capture des snapshots Playwright reproductibles du portail, du Sanctuaire, du Codex et du Visionnaire, en bureau et mobile. Les animations et transitions sont neutralisées pendant la capture. Les images sont conservées comme artefact CI pour revue visuelle avant toute consolidation plus large.
+Le workflow `browser-smoke` capture des snapshots Playwright reproductibles du portail, du Sanctuaire, du Codex, de Seigneur Sith, du Visionnaire et de la Salle du Conseil bleue, en bureau et mobile. Les animations et transitions sont neutralisées pendant la capture. Les images sont conservées comme artefact CI pour revue visuelle avant toute consolidation plus large.
 
 Le smoke test conserve aussi ses contrôles fonctionnels de navigation et de structure. Une modification ultérieure du thème ou de la cascade devra comparer les snapshots avant/après ; aucune fusion de règles actives ne doit être faite sur la seule base d’un doublon textuel.
 
