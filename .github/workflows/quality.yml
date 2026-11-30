@@ -35,6 +35,9 @@ jobs:
       - run: node tests/optimizer_progression.test.mjs
       - run: node --check tests/crinolo_gamedata.test.mjs
       - run: node tests/crinolo_gamedata.test.mjs
+      - run: node --check modules/crinolo-game-data.mjs
+      - run: node --check tests/crinolo_game_data_loader.test.mjs
+      - run: node tests/crinolo_game_data_loader.test.mjs
       - run: node --check modules/mod-engine.js
       - run: node --check tests/mod_engine.test.mjs
       - run: node tests/mod_engine.test.mjs
