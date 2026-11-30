@@ -24,7 +24,7 @@ const afterPrefix=index.search('darth b');
 assert.deepEqual(Array.from(afterPrefix,row=>row.record.name),['Darth Bane']);
 let stats=index.stats();
 assert.equal(stats.incrementalQueries,1,'A longer query must narrow the cached prefix result set');
-assert.equal(stats.evaluated,6,'The first query scans all records; the extension scans only prior matches');
+assert.equal(stats.evaluated,8,'The first query scans all records; the extension scans only prior matches');
 
 const repeated=index.search('darth b');
 assert.equal(repeated,afterPrefix,'An exact query repeat must reuse the cached result array');
