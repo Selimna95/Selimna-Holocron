@@ -106,7 +106,7 @@ Depuis la racine du dépôt, exécuter :
 node scripts/build-crinolo-gamedata.mjs statCalcData/gameData.json
 ```
 
-Le script récupère les collections du dépôt `swgoh-utils/gamedata` au commit fixé dans `scripts/build-crinolo-gamedata.mjs`, les transforme au format attendu par le calculateur Crinolo et écrit le JSON à l’emplacement demandé. Il crée le dossier de destination si nécessaire. Une construction incomplète ou une erreur de téléchargement termine avec un code de sortie non nul.
+Le script récupère les collections du dépôt `swgoh-utils/gamedata` au commit fixé dans `scripts/build-crinolo-gamedata.mjs`, les transforme au format attendu par le calculateur Crinolo et écrit le JSON à l’emplacement demandé. Il génère aussi, dans le même dossier, `factionData.json` : les catégories officielles de chaque personnage, accompagnées du même SHA source. Le filtre Faction du Codex consomme cette table générée ; il ne déduit plus les factions à partir des noms. Le script crée le dossier de destination si nécessaire. Une construction incomplète ou une erreur de téléchargement termine avec un code de sortie non nul.
 
 Pour lancer ensuite l’application, démarrer le serveur HTTP local depuis la racine du dépôt :
 
@@ -114,6 +114,6 @@ Pour lancer ensuite l’application, démarrer le serveur HTTP local depuis la r
 python -m http.server 8000
 ```
 
-Puis ouvrir `http://localhost:8000/`. Le fichier généré doit rester accessible à l’URL `/statCalcData/gameData.json`. Le workflow GitHub Pages reconstruit également ce fichier dans l’artefact de publication ; il n’est pas récupéré depuis un fichier de données supposé présent dans le dépôt.
+Puis ouvrir `http://localhost:8000/`. Les fichiers générés doivent rester accessibles aux URL `/statCalcData/gameData.json` et `/statCalcData/factionData.json`. Le workflow GitHub Pages reconstruit également ce fichier dans l’artefact de publication ; il n’est pas récupéré depuis un fichier de données supposé présent dans le dépôt.
 
 Si le Worker signale que les données Crinolo sont indisponibles, relancer la commande de génération et vérifier que le fichier produit est un JSON non vide contenant les sections `unitData`, `gearData` et `relicData`.

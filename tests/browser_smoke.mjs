@@ -58,6 +58,15 @@ try {
     return index.search('darth b').map(item => item.record.name);
   });
   assert.deepEqual(searchIndexContract, ['Darth Bane'], 'The incremental search index must load before the application core');
+  const factionCatalogContract = await page.evaluate(() => ({
+    loaded: typeof window.HolocronFactionCatalog?.forCharacter === "function",
+    exactCategoryMatch: window.HolocronFactionCatalog?.forCharacter(
+      { baseId: "KYLOREN", name: "Kylo Ren" },
+      { schemaVersion: 1, source: { commit: "test" }, units: { KYLOREN: ["affiliation_firstorder"] } }
+    )
+  }));
+  assert.equal(factionCatalogContract.loaded, true, "The gameData faction catalog must load before the application core");
+  assert.deepEqual(factionCatalogContract.exactCategoryMatch, ["First Order"]);
 
   // Seigneur's bridge must load the freshly collected full GAC unit/fleet usage snapshot.
   const gacBridge = await page.evaluate(async () => {

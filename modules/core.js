@@ -19,6 +19,7 @@ let modFiltersReady = false;
 let rosterCharacters = [];
 let rosterShips = [];
 let factionMap = {};
+let factionDataPromise = null;
 let analysisSelectedCharacter = '';
 let analysisFaction = '';
 let analysisMode = 'character';
@@ -941,6 +942,8 @@ async function loadRemotePlayer(){
   const previousSnapshot={currentData,rosterCharacters,rosterShips,mods,accountGalacticPower};
   $('loadPlayer').disabled=true;$('loadPlayer').textContent='CHARGEMENT…';$('log').textContent='';const fmt=formatAlly(allyCode);log(`Recherche du joueur ${fmt}…`);
   try{
+    const factionData=await ensureFactionData();
+    if(!factionData)log('Table des factions indisponible : le filtre faction restera vide jusqu’au chargement du gameData épinglé.');
     const relay=workerUrl(),base=`https://swgoh.gg/p/${allyCode}`;
     if(relay)log('Relais Cloudflare actif : récupération API JSON prioritaire.');else log('Aucun relais configuré : tentative directe depuis le navigateur.');
     let profileApi=null,apiChars=[],apiMods=[],title='Joueur',chars=[],ships=[];
@@ -1035,7 +1038,7 @@ async function loadRemotePlayer(){
     } catch (profileError) {
       log(`Pré-calcul Crinolo indisponible : ${profileError.message}. Les profils statiques restent soumis à la validation exacte.`);
     }
-    $('dataInfo').textContent=`Source: ${apiChars.length?'SWGOH.GG API JSON':'SWGOH.GG HTML'}${relay?' via Cloudflare Worker':''}${!apiMods.length?' · mods HTML secours':''}\nJoueur: ${title}\nAlly Code: ${fmt}\nPersonnages: ${chars.length}\nVaisseaux: ${ships.length}\nUnités totales: ${chars.length+ships.length}\nMods: ${mods.length}\nProfils Kyber disponibles dans cette version: ${Object.keys(profiles).length}`;
+    $('dataInfo').textContent=`Source: ${apiChars.length?'SWGOH.GG API JSON':'SWGOH.GG HTML'}${relay?' via Cloudflare Worker':''}${!apiMods.length?' · mods HTML secours':''}\nJoueur: ${title}\nAlly Code: ${fmt}\nPersonnages: ${chars.length}\nVaisseaux: ${ships.length}\nUnités totales: ${chars.length+ships.length}\nMods: ${mods.length}\nProfils Kyber disponibles dans cette version: ${Object.keys(profiles).length}\nFactions Crinolo: ${factionData?.source?.commit||'indisponible'}`;
     log(`TERMINÉ : ${chars.length} personnages, ${ships.length} vaisseaux, ${mods.length} mods exploitables.`);
     if(!mods.length)log('Aucun mod lisible : vérifier la disponibilité de l’API mods.');
     showPage('dashboard');window.dispatchEvent(new CustomEvent('holocron:data-updated'));return true;
@@ -1348,36 +1351,6 @@ function runOptimizationInWorker(character, profile, nBuilds, limitSlot, context
 
 /* ========================= V18 — ANALYSE MODS / INVENTAIRE / FACTIONS ========================= */
 
-const V176_FACTION_RULES = {
-  "Jedi":["JEDI","YODA","KITFISTO","PLOKOON","AAYLASECURA","BARRISSOFFEE","MACEWINDU","QUIGON","KELLERAN","JARJARBINKS","KENOBI"],
-  "Sith":["SITH","DARTH","PALPATINE","SIDIOUS","VADER","MAUL","TALON","TRAYA","NIHILUS","SION"],
-  "Empire":["VADER","PALPATINE","EMPEROR","TARKIN","THRAWN","PIETT","VEERS","STARCK","GIDEON","SHORETROOPER","DEATHTROOPER","STORMTROOPER","ROYALGUARD","DARKTROOPER","EMPIRE"],
-  "Imperial Trooper":["VEERS","PIETT","STARCK","GIDEON","RANGETROOPER","DEATHTROOPER","SNOWTROOPER","SHORETROOPER","MAGMATROOPER","DARKTROOPER","MORTAR","SCOUTTROOPER"],
-  "Clone Trooper":["CLONE","REX","CODY","FIVES","ECHO","WOLFFE","ARC","SHAAKTI","BATCHER"],
-  "501st":["501ST","REX","FIVES","ARC","ECHO","GENERALSKYWALKER"],
-  "Bad Batch":["BADBATCH","BATCHERS","OMEGA","TECH","WRECKER","CROSSHAIR"],
-  "Galactic Republic":["PADME","JEDIMASTERKENOBI","GENERALKENOBI","ANAKIN","AHSOKA","CLONE","REX","CODY","MACEWINDU","PLOKOON","KITFISTO","REPUBLIC"],
-  "Separatist":["SEPARATIST","DOOKU","GRIEVOUS","ASAJJ","NUTEGUNRAY","WAT","GEONOSIAN","B2SUPERBATTLE","B1BATTLE","DROIDEKA","MAGNAGUARD","SEPARATIST"],
-  "Geonosian":["GEONOSIAN","BROODALPHA","SUNFAC","POGGLE","GEONOSIANSPY","GEO"],
-  "Rebel":["REBEL","LUKE","LEIA","HAN","CHEWBACCA","ACKBAR","LANDO","WEDGE","BIGGS","HERA","EZRA","KANAN","SABINE","CHOPPER","ZEB","SAWGERRERA","JYNERSO","CASSIANANDOR","K2SO","RADDUS","MONMOTHMA"],
-  "Rebel Fighter":["MONMOTHMA","SAWGERRERA","CASSIANANDOR","JYNERSO","CARADUNE","KYLEKATARN","BISTAN","PAO","HOTHREBELSOLDIER","BIGGSDARKLIGHTER"],
-  "Rogue One":["JYNERSO","CASSIANANDOR","K2SO","RADDUS","BISTAN","CHIRRUTIMWE","BAZEMALBUS","PAO"],
-  "Resistance":["RESISTANCE","REY","FINN","POE","BB8","ROSE","HOLDO","AMILYNHOLDO","ZORII"],
-  "First Order":["FIRSTORDER","KYLO","HUX","PHASMA","SITHTROOPER","FOEXECUTIONER","FOSITHTROOPER","FOE","FOSTORM"],
-  "Mandalorian":["MANDALOR","MANDO","BOKATAN","ARMORER","SABINE","GARSAAXON","PREVIZSLA","MAULS7","JANGO"],
-  "Bounty Hunter":["BOBA","BOSSK","DENGAR","IG88","CADBANE","AURRA","FENNEC","JANGO","EMBO","ZAM","GREEDO","GREEF","MANDO","BOUNTY"],
-  "Scoundrel":["SMUGGLER","HONDO","QIRA","ENFYS","ZALBAR","MISSION","SMUGGLERHAN","L3","VANDOR","SOLO","CHEWBACCA"],
-  "Hutt Cartel":["HUTT","JABBA","BOUNTY","BOBA","CADBANE","GREEDO","KRRSANTAN","EMBO"],
-  "Droid":["DROID","R2D2","C3PO","BB8","K2SO","T3M4","HK47","IG88","DROIDEKA","B1BATTLE","B2SUPERBATTLE","L3"],
-  "Ewok":["EWOK","WICKET","PAPLOO","LOGRAY","ELDER","CHIEFCHIRPA"],
-  "Nightsister":["NIGHTSISTER","ASAJJ","TALZIN","DAKA","ZOMBIE","NIGHTSISTERACOLYTE","NIGHTSISTERSPIRIT"],
-  "Tusken":["TUSKEN","URRURRURR","CHIEFNEBIT","TUSKENRAIDER","TUSKENSHAMAN"],
-  "Phoenix":["PHOENIX","HERA","EZRA","KANAN","SABINE","ZEB","CHOPPER","GARAZEB"],
-  "Old Republic":["REVAN","BASTILA","JOLEE","JUHANI","CANDEROUS","T3M4","MISSIONVAO"],
-  "Sith Empire":["DARKREVAN","DARTHREVAN","BASTILASHANDARK","SITHTROOPER","SITHMARAUDER","HK47","MALAK"],
-  "Inquisitorius":["INQUISITOR","FIFTHBROTHER","SEVENTHSISTER","EIGHTHBROTHER","NINTHSISTER","THIRDBROTHER","MARROK"]
-};
-
 function compactKey(v){ return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,''); }
 function characterKey(c){ return compactKey(c?.baseId??c?.base_id??c?.name??c?.character??''); }
 function buildRosterOwnerResolver(characters=rosterCharacters){
@@ -1520,19 +1493,27 @@ function v176ModStatus(modsForCharacter){
   return {status:'BONS',class:'good',totalSpeed};
 }
 function factionsForCharacter(c){
-  const out=[];
-  const raw=c?.raw||c?.data||{};
-  const candidates=[];
-  const add=(v)=>{if(v==null)return;if(Array.isArray(v))v.forEach(add);else if(typeof v==='object'){['name','displayName','nameKey','id','categoryId','faction'].forEach(k=>add(v[k]));}else candidates.push(String(v));};
-  ['factions','faction','categories','category','categoryIdList','categoryIds'].forEach(k=>add(raw?.[k]));
-  const rawText=compactKey(candidates.join(' '));
-  const key=compactKey(`${c?.baseId||''} ${c?.name||''} ${c?.character||''} ${candidates.join(' ')}`);
-  for(const [faction,needles] of Object.entries(V176_FACTION_RULES)){
-    const fk=compactKey(faction);
-    if(candidates.some(v=>compactKey(v)===fk || compactKey(v).includes(fk) || fk.includes(compactKey(v))) ||
-       needles.some(n=>key.includes(compactKey(n))) || (rawText && rawText.includes(fk))) out.push(faction);
+  return window.HolocronFactionCatalog?.forCharacter(c, window.HolocronFactionData) || [];
+}
+async function ensureFactionData(){
+  if(!factionDataPromise){
+    factionDataPromise=(async()=>{
+      const response=await fetch('./statCalcData/factionData.json',{cache:'force-cache'});
+      if(!response.ok)throw new Error(`factionData.json inaccessible (HTTP ${response.status})`);
+      const data=await response.json();
+      if(data?.schemaVersion!==1 || !data?.source?.commit || !data?.units || typeof data.units!=='object'){
+        throw new Error('factionData.json invalide ou non lié à une source épinglée');
+      }
+      window.HolocronFactionData=data;
+      return data;
+    })().catch(error=>{
+      window.HolocronFactionData=null;
+      factionDataPromise=null;
+      console.warn('Table des factions Crinolo indisponible:',error);
+      return null;
+    });
   }
-  return [...new Set(out)];
+  return factionDataPromise;
 }
 function buildFactionMap(){
   factionMap={};

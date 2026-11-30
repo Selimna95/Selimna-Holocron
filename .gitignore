@@ -23,3 +23,7 @@ Thumbs.db
 *.backup
 *.pre*
 *~
+
+# Generated local data and visual QA captures
+statCalcData/
+visual-snapshots/

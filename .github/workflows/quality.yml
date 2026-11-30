@@ -52,6 +52,9 @@ jobs:
       - run: node tests/search_index.test.mjs
       - run: node --check tests/kyber_parser.test.mjs
       - run: node tests/kyber_parser.test.mjs
+      - run: node --check modules/faction-catalog.js
+      - run: node --check tests/faction_catalog.test.mjs
+      - run: node tests/faction_catalog.test.mjs
       - run: node --check tests/faction_kyber_integrity.test.mjs
       - run: node tests/faction_kyber_integrity.test.mjs
       - run: node --check modules/acolyte.js
@@ -71,6 +74,7 @@ jobs:
       - run: node --check optimizer-worker.mjs
       - run: node --check blue-gac/blue-gac.js
       - run: node --check tests/browser_smoke.mjs
+      - run: node --check tests/visual_snapshots.mjs
       - run: node --check tools/gac-collector.js
       - run: node tests/mod_engine_regression.mjs
       - run: node --check blue-gac/gac-audit.js
@@ -93,6 +97,14 @@ jobs:
       - name: Serve the static app
         run: python -m http.server 8765 --bind 127.0.0.1 > /tmp/holocron-http.log 2>&1 & echo $! > /tmp/holocron-http.pid
       - run: node tests/browser_smoke.mjs
+      - name: Capture desktop and mobile visual snapshots
+        run: node tests/visual_snapshots.mjs
+      - name: Upload visual snapshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: holocron-visual-snapshots
+          path: visual-snapshots/
+          if-no-files-found: error
 
   optimizer-profile-coverage:
     runs-on: ubuntu-latest

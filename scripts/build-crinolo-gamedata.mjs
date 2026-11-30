@@ -245,6 +245,22 @@ function masteryModifierName(primaryStatId, tags) {
   return `${primaryStats[primaryStatId]}_${role}_mastery`;
 }
 
+function buildFactionData(units, categories) {
+  const validCategoryIds = new Set(categories.map(category => String(category.id || "")).filter(Boolean));
+  const unitCategories = {};
+  for (const unit of units) {
+    if (!unit.obtainable || unit.obtainableTime !== "0" || unit.rarity !== 1 || unit.combatType !== 1) continue;
+    const rawIds = Array.isArray(unit.categoryId) ? unit.categoryId : unit.categoryId ? [unit.categoryId] : [];
+    unitCategories[unit.baseId] = [...new Set(rawIds.map(String).filter(id => validCategoryIds.has(id)))];
+  }
+  return {
+    schemaVersion: 1,
+    source: { repository: "swgoh-utils/gamedata", commit: GAMEDATA_COMMIT },
+    categories: [...validCategoryIds].sort(),
+    units: unitCategories,
+  };
+}
+
 function buildUnitData(units, skillList, statTables) {
   const skills = parseSkills(skillList);
   const growthByUnit = {};
@@ -312,7 +328,7 @@ function buildUnitData(units, skillList, statTables) {
 }
 
 export async function buildCrinoloGameData() {
-  const [equipment, relicTiers, skills, statProgression, units, modSets, tables, xpTables, versions, statEnumMap] = await Promise.all([
+  const [equipment, relicTiers, skills, statProgression, units, modSets, tables, xpTables, versions, statEnumMap, categories] = await Promise.all([
     fetchCollection("equipment"),
     fetchCollection("relicTierDefinition"),
     fetchCollection("skill"),
@@ -326,6 +342,7 @@ export async function buildCrinoloGameData() {
       return response.json();
     })(),
     (async () => JSON.parse(await readFile(new URL("./statEnumMap.json", import.meta.url), "utf8")))(),
+    fetchCollection("category"),
   ]);
 
   const statTables = buildStatProgressionList(statProgression);
@@ -339,6 +356,7 @@ export async function buildCrinoloGameData() {
     modSetData: buildModSetData(modSets),
     relicData: buildRelicData(relicTiers, statTables),
     unitData: buildUnitData(units, skills, statTables),
+    factionData: buildFactionData(units, categories),
     crTables: tableData.crTables,
     gpTables: tableData.gpTables,
     source: {
@@ -363,8 +381,10 @@ async function main() {
   await mkdir(path.dirname(output), { recursive: true });
   const serialized = JSON.stringify(gameData);
   await writeFile(output, serialized, "utf8");
+  const factionOutput = path.join(path.dirname(output), "factionData.json");
+  await writeFile(factionOutput, JSON.stringify(gameData.factionData), "utf8");
   const size = Buffer.byteLength(serialized);
-  console.log(`Crinolo gameData prêt : ${Object.keys(gameData.unitData).length} unités, ${Object.keys(gameData.gearData).length} pièces, ${Object.keys(gameData.relicData).length} reliques, ${size} octets; source ${GAMEDATA_COMMIT}.`);
+  console.log(`Crinolo gameData prêt : ${Object.keys(gameData.unitData).length} unités, ${Object.keys(gameData.gearData).length} pièces, ${Object.keys(gameData.relicData).length} reliques, ${size} octets; factions ${Object.keys(gameData.factionData.units).length} unités; source ${GAMEDATA_COMMIT}.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
