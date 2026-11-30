@@ -1508,6 +1508,7 @@ async function ensureFactionData(){
       return data;
     })().catch(error=>{
       window.HolocronFactionData=null;
+      factionDataPromise=null;
       console.warn('Table des factions Crinolo indisponible:',error);
       return null;
     });
