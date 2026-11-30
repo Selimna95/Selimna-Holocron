@@ -95,6 +95,7 @@ const end=js.indexOf('  async function buildExchangeProposals',start);
 const sandbox={
   window:{HolocronModEngine:sharedEngine},
   key:value=>String(value??'').toLowerCase().replace(/[^a-z0-9]/g,''),
+  exchangeStatName:value=>String(value??'').trim().replace(/%$/,'').trim(),
   labelSet:value=>String(value??'').toLowerCase().replace(/[^a-z0-9]/g,''),
   baseStatsForCharacter:character=>character.base_stats||{},
   optimizerProfileForCharacter:()=>({}),
