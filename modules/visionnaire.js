@@ -440,7 +440,7 @@
         const sets=[...new Set(exactSetConfigurations
           .filter(config=>Object.values(config.counts||{}).some(count=>Number(count)>0))
           .flatMap(config=>Object.keys(config.counts||{}).filter(name=>Number(config.counts[name])>0)))];
-        const compatibleSets=sets.filter(name=>!currentSetCompatible||name===currentSet||state.mode==='primaries');
+        const compatibleSets=sets.filter(name=>!currentSetCompatible||name===currentSet);
         const primaries=primaryDistribution(profile,slot).filter(entry=>entry.weight>0)
           .map(entry=>({name:entry.name,weight:entry.weight}));
         return {slot,currentSet:currentSetCompatible?currentSet:'',preserveCurrentSet:currentSetCompatible,
@@ -453,7 +453,7 @@
         }).sort((a,b)=>b.remaining-a.remaining),
       speed:null
     };
-    if(beforeProjectionSummary.complete&&Number.isFinite(Number(beforeProjectionSummary.baseSpeed))){
+    if(beforeProjectionSummary.complete&&beforeProjectionSummary.baseSpeed!=null&&Number.isFinite(Number(beforeProjectionSummary.baseSpeed))&&Number(beforeProjectionSummary.baseSpeed)>0){
       const retainedSpeed=fixedTargetMods.reduce((sum,mod)=>sum+modTotalSpeed(mod),0);
       const guaranteedSpeedSetBonus=(fixedTargetSetCounts[labelSet('Speed')]||0)>=4
         ? Number(beforeProjectionSummary.baseSpeed)*.1 : 0;
