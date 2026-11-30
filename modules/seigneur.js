@@ -337,8 +337,20 @@ function forgeKyberSetDistribution(profile){
   const entries=Array.isArray(raw)
     ? raw.map(item=>[item?.name,item?.weight])
     : raw&&typeof raw==='object' ? Object.entries(raw) : [];
-  return entries.map(([name,weight])=>({name:String(name||'').trim(),key:compactKey(name),weight:Number(weight||0)}))
-    .filter(item=>item.name&&item.key&&item.weight>0);
+  const normalized=new Map();
+  for(const [rawName,rawWeight] of entries){
+    const name=String(rawName||'').trim(),weight=Number(rawWeight||0);
+    if(!name||!Number.isFinite(weight)||weight<=0)continue;
+    // SWGOH.GG may label a four-piece Health composition "Double Health".
+    // It is not a distinct mod set: those four mods still belong to Health.
+    const shorthand=name.match(/^(?:Double|Triple)\s+(.+)$/i);
+    const decoded=shorthand?shorthand[1].trim():name;
+    const key=compactKey(decoded);
+    if(!key)continue;
+    const previous=normalized.get(key);
+    normalized.set(key,{name:decoded,key,weight:(previous?.weight||0)+weight});
+  }
+  return [...normalized.values()];
 }
 function forgeKyberSetRules(profile){
   // Seules les compositions explicites de six mods sont des plans exacts.
