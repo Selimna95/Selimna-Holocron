@@ -29,8 +29,9 @@ function renderAnalysisRecap(){
     <div class="v18-kpi"><span>MODS</span><strong>${num(b.total)}</strong><small>${mods.filter(m=>String(normalizeModForDisplay(m).character||'').trim()).length} équipés</small></div>
     <div class="v18-kpi"><span>1 – 10 SPEED</span><strong>${num(b['1_10'])}</strong><small>${b.total?((b['1_10']/b.total)*100).toFixed(1):0}%</small></div>
     <div class="v18-kpi"><span>11 – 15 SPEED</span><strong>${num(b['11_15'])}</strong><small>${b.total?((b['11_15']/b.total)*100).toFixed(1):0}%</small></div>
-    <div class="v18-kpi"><span>16 – 21 SPEED</span><strong>${num(b['16_21'])}</strong><small>${b.total?((b['16_21']/b.total)*100).toFixed(1):0}%</small></div>
-    <div class="v18-kpi"><span>&gt; 21 SPEED</span><strong>${num(b['22plus'])}</strong><small>${b.total?((b['22plus']/b.total)*100).toFixed(1):0}%</small></div>
+    <div class="v18-kpi"><span>16 – 19 SPEED</span><strong>${num(b['16_19'])}</strong><small>${b.total?((b['16_19']/b.total)*100).toFixed(1):0}%</small></div>
+    <div class="v18-kpi"><span>20 – 24 SPEED</span><strong>${num(b['20_24'])}</strong><small>${b.total?((b['20_24']/b.total)*100).toFixed(1):0}%</small></div>
+    <div class="v18-kpi"><span>25+ SPEED</span><strong>${num(b['25plus'])}</strong><small>${b.total?((b['25plus']/b.total)*100).toFixed(1):0}%</small></div>
     <div class="v18-kpi"><span>PRIMAIRE SPEED</span><strong>${num(b.primary_speed)}</strong><small>flèches Speed</small></div>
     <div class="v18-kpi"><span>SANS SPEED</span><strong>${num(b.no_speed)}</strong><small>aucune secondaire Speed</small></div>
   </div>
