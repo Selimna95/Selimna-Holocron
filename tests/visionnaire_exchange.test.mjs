@@ -218,7 +218,7 @@ assert.ok(glSearch.proposals[0].donors[0].afterStats,'Donor global stats are cal
 // A donor's one defective mod may enter the pool; its five compliant mods must stay out.
 const mixedDonorMods=['Square','Arrow','Diamond','Triangle','Circle','Cross'].map(slot=>
   slot==='Square'
-    ? makeMod('only-bad-donor-mod',slot,'Speed',20,'Speed',10)
+    ? makeMod('only-bad-donor-mod',slot,'Speed',20,'Offense %',10)
     : makeMod('compliant-donor-'+slot,slot,'Health',10,slot==='Diamond'?'Defense %':'Offense %',5));
 const individualPoolSearch=await runSearch(glTarget,mixedDonorMods,[],kyber,'sets',[],['Square']);
 assert.equal(individualPoolSearch.diagnostics.sourceCount,1,
@@ -240,9 +240,7 @@ const primaryOnlyTarget={...normalTarget,baseId:'PRIMARY-ONLY-TARGET',mods:norma
 primaryOnlyTarget.mods.find(mod=>mod.slot==='Square').set_name='Speed';
 primaryOnlyTarget.mods.find(mod=>mod.slot==='Square').primary_stat='Health %';
 const primaryOnlyProfile={specific_sets:kyber.specific_sets,slots:{Square:{primaries:{Offense:1}}}};
-const sameSetPrimarySearch=await runSearch(primaryOnlyTarget,[],[
-  makeMod('same-set-good-primary','Square','Speed',20,'Offense %',5)
-],primaryOnlyProfile,'sets',[],['Square']);
+const sameSetPrimarySearch=await runSearch(primaryOnlyTarget,mixedDonorMods,[],primaryOnlyProfile,'sets',[],['Square']);
 assert.ok(sameSetPrimarySearch.proposals.length>0,
   'A wrong primary can be corrected while retaining the target’s already-correct set: '+JSON.stringify(sameSetPrimarySearch));
 assert.equal(sameSetPrimarySearch.proposals[0].transfers[0].set_name,'Speed',
