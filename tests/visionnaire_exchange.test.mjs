@@ -184,8 +184,7 @@ async function runSearch(target,donorMods,freeMods,profile,mode='sets',glDonorMo
       const base=rawBase==null?null:Number(rawBase);
       const projection=sharedEngine.calculateSpeed(Number.isFinite(base)?base:null,list,c?.gear_level,c?.stat_components);
       return {...projection,baseSpeed:Number.isFinite(base)?base:null};
-    },
-    exchangeSetBonusesPreserved:()=>true
+    }
   });
   return buildSandbox.search({character:target,profile},selectedSlots);
 }
@@ -215,6 +214,18 @@ assert.ok(glSearch.proposals.length>0,'A Galactic Legend is a valid recipient: '
 assert.equal(glSearch.proposals[0].donors[0].owner.baseId,'DONOR','The non-GL donor is selected');
 assert.ok(glSearch.proposals[0].targetStatsAfter,'Recipient global stats are calculated');
 assert.ok(glSearch.proposals[0].donors[0].afterStats,'Donor global stats are calculated');
+
+// A donor's one defective mod may enter the pool; its five compliant mods must stay out.
+const mixedDonorMods=['Square','Arrow','Diamond','Triangle','Circle','Cross'].map(slot=>
+  slot==='Square'
+    ? makeMod('only-bad-donor-mod',slot,'Speed',20,'Speed',10)
+    : makeMod('compliant-donor-'+slot,slot,'Health',10,'Offense %',5));
+const individualPoolSearch=await runSearch(glTarget,mixedDonorMods,[],kyber,'sets',[],['Square']);
+assert.equal(individualPoolSearch.diagnostics.sourceCount,1,
+  'The donor source pool must retain only the individual mod that is wrong against its owner’s reference');
+assert.equal(individualPoolSearch.diagnostics.eligibleBySlot['Carré'],1,
+  'A character with one defective mod must not donate its five individually compliant mods');
+
 
 // Unowned inventory mods are not part of Visionnaire's character-donor pool.
 const normalTarget={...glTarget,baseId:'JEDIKNIGHTLUKE',name:'Jedi Knight Luke',mods:glTarget.mods.map(m=>({...m,game_id:'n-'+m.game_id}))};
