@@ -58,6 +58,15 @@ for (const profile of Object.values(profiles)) {
 assert.deepEqual(failures, [], `Profils non calculables par Crinolo :\n${failures.join("\n")}`);
 assert.equal(calculatedCount, Object.keys(profiles).length);
 
+const factionData = gameData.factionData;
+assert.equal(factionData?.schemaVersion, 1, "The faction table must be generated with the pinned gameData");
+assert.equal(factionData?.source?.commit, gameData.source.commit);
+assert.ok(Object.keys(factionData.units || {}).length > 0, "Generated faction membership must cover roster units");
+const categoryIds = new Set(factionData.categories || []);
+assert.ok(categoryIds.has("affiliation_firstorder"), "Pinned source must include the First Order category");
+assert.ok(Object.values(factionData.units).some(ids => ids.includes("affiliation_firstorder")),
+  "The generated unit/category mapping must contain First Order membership");
+
 // Prove the same character can be calculated across every gear tier and
 // every relic tier in the source data, not only at its static snapshot tier.
 const referenceProfile = Object.values(profiles).find(profile => Number(profile.gear_level) === 13);
