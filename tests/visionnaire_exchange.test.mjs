@@ -216,14 +216,12 @@ assert.equal(glSearch.proposals[0].donors[0].owner.baseId,'DONOR','The non-GL do
 assert.ok(glSearch.proposals[0].targetStatsAfter,'Recipient global stats are calculated');
 assert.ok(glSearch.proposals[0].donors[0].afterStats,'Donor global stats are calculated');
 
-// A non-GL recipient can use free inventory mods without creating a donor.
+// Unowned inventory mods are not part of Visionnaire's character-donor pool.
 const normalTarget={...glTarget,baseId:'JEDIKNIGHTLUKE',name:'Jedi Knight Luke',mods:glTarget.mods.map(m=>({...m,game_id:'n-'+m.game_id}))};
 const freeChoices=[makeMod('free-s','Square','Speed',10,'Speed',10),makeMod('free-c','Circle','Speed',10,'Speed',10)];
-const freeSearch=await runSearch(normalTarget,[],freeChoices,kyber);
-assert.ok(freeSearch.proposals.length>0,'A normal character can receive free inventory mods');
-assert.equal(freeSearch.proposals[0].freeMods,0,'The transfer pool cannot contain unowned inventory mods');
-assert.ok(freeSearch.proposals[0].donors.length>0,'The replacement mods must come from an eligible character donor');
-assert.equal(freeSearch.proposals[0].donors.length,0);
+const freeSearch=await runSearch(normalTarget,[],[],kyber,'sets',[],['Square','Circle'],freeChoices);
+assert.equal(freeSearch.proposals.length,0,'Unowned inventory mods must never become transfer candidates');
+assert.match(freeSearch.reason,/Aucun donneur vérifié/i);
 
 // The hard speed floor rejects a primary-only exchange that would lower total speed.
 const speedTarget={baseId:'GLLEIA',name:'Leia',gear_level:13,base_stats:{Speed:100,Health:1000},stat_components:{source:'Crinolo.stats.base+stats.gear',base:{Speed:100},gear:{Speed:0}}};
