@@ -27,6 +27,7 @@ const STATIC_ASSETS = [
   './modules/optimizer-progression.mjs?v=1.0.0-crinolo-dynamic',
   './vendor/crinolo-stat-calc.mjs?v=1.0.0-crinolo-maintained',
   './vendor/CRINOLO-LICENSE.txt',
+  './modules/search-index.js?v=1.0.0-incremental-prefix-cache',
   './modules/core.js?v=4.2.49-profile-coverage',
   './modules/acolyte.js?v=3.4.9-weak-donor-recipient',
   './modules/disciple.js?v=3.5.10-validated-gear-speed',
