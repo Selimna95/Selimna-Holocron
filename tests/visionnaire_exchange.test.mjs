@@ -416,6 +416,45 @@ assert.ok(unknownSetSearch.proposals.length>0);
 const noSources=await runSearch(glTarget,[],[],kyber);
 assert.equal(noSources.proposals.length,0);
 assert.match(noSources.reason,/Aucun donneur vérifié/i,'Missing verified donor data must be explained, not reported as a generic no-result');
+
+const missingTargetProfile={
+  specific_sets:[{name:'4 Speed + 2 Potency',counts:{Speed:4,Potency:2},weight:1}],
+  slots:{Square:{primaries:{Offense:0.8,Speed:0.2}}},
+  secondary_focus:{Speed:30,Protection:12}
+};
+const missingTargetSearch=await runSearch(normalTarget,[],[],missingTargetProfile,'sets',[],['Square']);
+const missingTarget=missingTargetSearch.diagnostics.missingModTargets;
+assert.ok(missingTarget,'No-donor results must still produce a concrete target-mod specification');
+assert.deepEqual(Array.from(missingTarget.slots[0].sets),['Speed','Potency'],
+  'The target specification must expose the sets observed in exact Kyber compositions');
+assert.deepEqual(Array.from(missingTarget.slots[0].primaries,entry=>entry.name),['Offense','Speed'],
+  'The target specification must list the Kyber primaries for the selected slot');
+assert.equal(missingTarget.secondaries.find(item=>item.name==='Speed').remaining,25,
+  'Recommended secondary targets must subtract values already retained on unselected mods');
+assert.equal(missingTarget.secondaries.find(item=>item.name==='Protection').remaining,12,
+  'Recommended secondary targets must expose the remaining cumulative build objective');
+assert.ok(missingTarget.speed.minimumCombined>0,
+  'The target specification must include a conservative combined speed floor when calculable');
+assert.match(js,/OBJECTIFS CUMULÉS SUR LES 6 MODS/,
+  'Secondary targets must be described as build-wide, never falsely assigned to an individual slot');
+
+const preserveSetTarget={...normalTarget,baseId:'PRESERVE-SET-TARGET',mods:normalTarget.mods.map(mod=>({...mod}))};
+preserveSetTarget.mods.find(mod=>mod.slot==='Cross').set_name='Potency';
+preserveSetTarget.mods.find(mod=>mod.slot==='Cross').primary_stat='Health %';
+const preserveSetSearch=await runSearch(preserveSetTarget,[],[],{
+  specific_sets:missingTargetProfile.specific_sets,
+  slots:{Cross:{primaries:{Potency:1}}}
+},'sets',[],['Cross']);
+assert.equal(preserveSetSearch.diagnostics.missingModTargets.slots[0].preserveCurrentSet,true,
+  'When the current set is Kyber-compatible and only the primary is wrong, the target must preserve that set');
+assert.deepEqual(Array.from(preserveSetSearch.diagnostics.missingModTargets.slots[0].sets),['Potency'],
+  'A primary-only correction must not recommend switching to another set');
+
+const unknownTargetSearch=await runSearch(normalTarget,[],[],{slots:{}},'sets',[],['Square']);
+assert.deepEqual(Array.from(unknownTargetSearch.diagnostics.missingModTargets.slots[0].sets),[],
+  'Missing Kyber set references must never generate invented set recommendations');
+assert.deepEqual(Array.from(unknownTargetSearch.diagnostics.missingModTargets.slots[0].primaries),[],
+  'Missing Kyber primary references must never generate invented primary recommendations');
 buildSandbox.window.__SWGOH_GAC_USAGE__.sourceStatus='unavailable';
 const unavailableSources=await runSearch(glTarget,[],[],kyber);
 assert.match(unavailableSources.reason,/collecteur navigateur/i,'Unavailable GAC source must direct the user to the browser collector');
