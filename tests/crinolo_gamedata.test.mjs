@@ -63,6 +63,11 @@ assert.equal(factionData?.schemaVersion, 1, "The faction table must be generated
 assert.equal(factionData?.source?.commit, gameData.source.commit);
 assert.ok(Object.keys(factionData.units || {}).length > 0, "Generated faction membership must cover roster units");
 const categoryIds = new Set(factionData.categories || []);
+const catalogSource = fs.readFileSync(new URL("../modules/faction-catalog.js", import.meta.url), "utf8");
+const mappedCategoryIds = [...catalogSource.matchAll(/^    ([a-z0-9_]+):/gm)].map(match => match[1]);
+for (const categoryId of mappedCategoryIds) {
+  assert.ok(categoryIds.has(categoryId), `Faction label ${categoryId} must exist in the pinned category collection`);
+}
 assert.ok(categoryIds.has("affiliation_firstorder"), "Pinned source must include the First Order category");
 assert.ok(Object.values(factionData.units).some(ids => ids.includes("affiliation_firstorder")),
   "The generated unit/category mapping must contain First Order membership");
