@@ -764,13 +764,21 @@
   function renderMissingModTargets(targets){
     if(!targets)return '';
     const format=value=>Number(value).toLocaleString('fr-FR',{maximumFractionDigits:1});
+    const primaryLabel=(name,slot)=>{
+      const normalized=statKey(name,slot,true);
+      const labels={offensepercent:'Offense %',defensepercent:'Defense %',healthpercent:'Health %',
+        protectionpercent:'Protection %',criticaldamagepercent:'Critical Damage %',potencypercent:'Potency %',
+        tenacitypercent:'Tenacity %',criticalchancepercent:'Critical Chance %',criticalavoidancepercent:'Critical Avoidance %',
+        accuracypercent:'Accuracy %',evasionpercent:'Evasion %'};
+      return labels[normalized]||String(name??'');
+    };
     const slotMarkup=(targets.slots||[]).map(item=>
       '<div><b>'+esc(LABELS[item.slot]||item.slot)+'</b>'+
       '<span>Set : '+(item.preserveCurrentSet
         ? 'conserver '+esc(item.currentSet)
         : item.sets?.length?item.sets.map(esc).join(' / '):'aucun set exact exploitable dans la référence')+'</span>'+
       '<span>Primaire : '+(item.primaries?.length
-        ? item.primaries.map(entry=>esc(entry.name)+' ('+format(entry.weight*100)+'%)').join(' / ')
+        ? item.primaries.map(entry=>esc(primaryLabel(entry.name,item.slot))+' ('+format(entry.weight*100)+'%)').join(' / ')
         :'distribution Kyber non publiée pour ce slot')+'</span></div>'
     ).join('');
     const secondaryMarkup=targets.secondaries?.length
