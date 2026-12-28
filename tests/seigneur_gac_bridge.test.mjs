@@ -10,7 +10,19 @@ const teams=[
   {format:'5v5',league:'Kyber',season:83,battles:900,members:['Historical Only','Donor','A','B','C'],source:'https://swgoh.gg/d'}
 ];
 const catalog={collectionStatus:'partial',updatedAt:'2026-11-04T10:00:00Z',currentSeasons:{'5v5':84,'3v3':83},teams};
-const window={__SWGOH_GAC_USAGE__:{seasons:[]},dispatchEvent(){}};
+const listeners=new Map();
+const window={
+  __SWGOH_GAC_USAGE__:{seasons:[]},
+  addEventListener(type,listener){
+    const registered=listeners.get(type)||[];
+    registered.push(listener);
+    listeners.set(type,registered);
+  },
+  dispatchEvent(event){
+    for(const listener of listeners.get(event?.type)||[])listener(event);
+    return true;
+  }
+};
 const context=vm.createContext({
   window,document:{baseURI:'https://example.test/'},
   fetch:async()=>({ok:true,json:async()=>catalog}),
@@ -41,6 +53,53 @@ assert.deepEqual(Array.from(historical.evidence),['5v5 S83']);
 const missing=window.holocronGacPriorityForCharacter({baseId:'NOTINCATALOG',name:'Not in catalog'});
 assert.equal(missing.known,false);
 assert.equal(missing.uses,null,'Missing characters remain unknown, never zero');
+
+// The normalized season index is built once, then reused for every roster unit.
+vm.runInContext(`
+  globalThis.__priorityEntriesCalls=0;
+  const originalPriorityEntries=Object.entries;
+  Object.entries=function(...args){
+    globalThis.__priorityEntriesCalls++;
+    return originalPriorityEntries.apply(this,args);
+  };
+`,context);
+const indexedTarget=window.holocronGacPriorityForCharacter({baseId:'TARGET',name:'Target'});
+const indexedDonor=window.holocronGacPriorityForCharacter({baseId:'DONOR',name:'Donor'});
+const indexedMissing=window.holocronGacPriorityForCharacter({baseId:'NOTINCATALOG'});
+assert.equal(indexedTarget.uses,2200);
+assert.equal(indexedDonor.known,true);
+assert.equal(indexedMissing.known,false);
+const priorityEntryScans=vm.runInContext('globalThis.__priorityEntriesCalls',context);
+assert.equal(priorityEntryScans,built.seasons.length,
+  'GAC character records must be indexed once per season, not rescanned for every character and format.');
+
+// Cache invalidation must preserve fresh GAC data when a snapshot is replaced in place.
+const mutableCharacter={baseId:'MUTABLE',name:'Mutable'};
+const mutableUsage={
+  sourceStatus:'observed',
+  currentSeasons:{'5v5':84,'3v3':83},
+  seasons:[{season:84,characters:{Mutable:{byFormat:{'5v5':10}}}}]
+};
+window.__SWGOH_GAC_USAGE__=mutableUsage;
+window.dispatchEvent(new CustomEvent('holocron:gac-usage-ready'));
+assert.equal(window.holocronGacPriorityForCharacter(mutableCharacter).uses,10);
+mutableUsage.seasons[0].characters.Mutable.byFormat['5v5']=22;
+window.dispatchEvent(new CustomEvent('holocron:gac-usage-ready'));
+assert.equal(window.holocronGacPriorityForCharacter(mutableCharacter).uses,22,
+  'A new GAC-ready event must invalidate both the season index and per-character results.');
+
+// Record alias precedence must remain identical to the original first-truthy owner field.
+window.__SWGOH_GAC_USAGE__={
+  sourceStatus:'observed',
+  currentSeasons:{'5v5':84,'3v3':83},
+  seasons:[{season:84,characters:{
+    'Display Name':{baseId:'PRIMARY',base_id:'SECONDARY',name:'THIRD',byFormat:{'5v5':33}}
+  }}]
+};
+window.dispatchEvent(new CustomEvent('holocron:gac-usage-ready'));
+assert.equal(window.holocronGacPriorityForCharacter({baseId:'PRIMARY'}).uses,33);
+assert.equal(window.holocronGacPriorityForCharacter({baseId:'SECONDARY'}).known,false,
+  'Secondary owner aliases must not bypass the existing baseId precedence.');
 console.log('Seigneur GAC bridge tests passed.');
 const seigneurSource=fs.readFileSync(new URL('../modules/seigneur.js',import.meta.url),'utf8');
 const priorityStart=seigneurSource.indexOf('function seigneurDonorPriority(');
