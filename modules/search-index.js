@@ -5,13 +5,12 @@
       .replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ')
       .trim().replace(/\s+/g,' ');
   }
-  function scoreSearchMatch(label,text,query){
+  function scoreSearchMatch(labelText,position,query){
     if(!query)return 0;
-    const labelText=normalizeSearchText(label),position=text.indexOf(query);
     if(position<0)return null;
     if(labelText===query)return 1000;
     if(labelText.startsWith(query))return 850;
-    if(labelText.split(' ').some(word=>word.startsWith(query)))return 750;
+    if(labelText.includes(' '+query))return 750;
     const labelPosition=labelText.indexOf(query);
     if(labelPosition>=0)return 650-Math.min(labelPosition,100);
     return 300-Math.min(position,200);
@@ -30,7 +29,7 @@
         label:normalizeSearchText(toLabel?toLabel(record,index):'')
       }));
       prefixCache.clear();
-      metrics={...metrics,builds:metrics.builds+1};
+      metrics.builds++;
       return true;
     }
     function remember(query,results){
@@ -43,29 +42,33 @@
       if(prefixCache.has(query)){
         const cached=prefixCache.get(query);
         prefixCache.delete(query);prefixCache.set(query,cached);
-        metrics={...metrics,cacheHits:metrics.cacheHits+1};
+        metrics.cacheHits++;
         return cached;
       }
-      let candidates=entries,parentLength=0,parentResults=null;
+      let parentLength=0,parentResults=null;
       if(query){
         for(const [prefix,results] of prefixCache){
           if(prefix&&query.startsWith(prefix)&&prefix.length>parentLength){
             parentLength=prefix.length;parentResults=results;
           }
         }
-        if(parentResults){
-          candidates=parentResults.map(item=>entries[item.index]).filter(Boolean);
-          metrics={...metrics,incrementalQueries:metrics.incrementalQueries+1};
-        }
       }
       const results=[];
-      for(const entry of candidates){
-        metrics={...metrics,evaluated:metrics.evaluated+1};
-        if(query&&!entry.text.includes(query))continue;
-        const score=scoreSearchMatch(entry.label,entry.text,query);
-        metrics={...metrics,scored:metrics.scored+1};
+      const candidateCount=parentResults?parentResults.length:entries.length;
+      let evaluated=0,scored=0;
+      for(let i=0;i<candidateCount;i++){
+        const entry=parentResults?entries[parentResults[i].index]:entries[i];
+        if(!entry)continue;
+        evaluated++;
+        const position=query?entry.text.indexOf(query):0;
+        if(query&&position<0)continue;
+        const score=scoreSearchMatch(entry.label,position,query);
+        scored++;
         results.push({record:entry.record,index:entry.index,score:score??0});
       }
+      metrics.evaluated+=evaluated;
+      metrics.scored+=scored;
+      if(parentResults)metrics.incrementalQueries++;
       results.sort((a,b)=>b.score-a.score||a.index-b.index);
       remember(query,results);
       return results;
