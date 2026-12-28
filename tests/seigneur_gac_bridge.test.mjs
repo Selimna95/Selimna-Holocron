@@ -63,6 +63,7 @@ vm.runInContext(`
     return originalPriorityEntries.apply(this,args);
   };
 `,context);
+window.dispatchEvent(new CustomEvent('holocron:gac-usage-ready'));
 const indexedTarget=window.holocronGacPriorityForCharacter({baseId:'TARGET',name:'Target'});
 const indexedDonor=window.holocronGacPriorityForCharacter({baseId:'DONOR',name:'Donor'});
 const indexedMissing=window.holocronGacPriorityForCharacter({baseId:'NOTINCATALOG'});
