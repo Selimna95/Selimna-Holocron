@@ -9,7 +9,7 @@ const response = await fetchResponse("relicTierDefinition.json", {
   sleep: async ms => waits.push(ms),
   fetchImpl: async url => {
     attempts++;
-    assert.match(url, /relicTierDefinition\\.json$/);
+    assert.match(url, /relicTierDefinition\.json$/);
     if (attempts < 3) return { ok: false, status: 503 };
     return { ok: true, status: 200 };
   }
