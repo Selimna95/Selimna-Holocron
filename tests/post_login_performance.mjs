@@ -201,10 +201,34 @@ async function runAttempt(browser, attempt) {
       gp: 12000000
     }, "The measured scenario must contain the full representative roster fixture");
 
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Profiler.enable");
+    await cdp.send("Profiler.start");
     const sanctuaryStarted = Date.now();
     await page.locator("#redHolocron").click();
     await page.locator("#appShell").waitFor({ state: "visible", timeout: 30000 });
     const sanctuaryReadyMs = Date.now() - sanctuaryStarted;
+    const cpuProfile = (await cdp.send("Profiler.stop")).profile;
+    await cdp.detach();
+    const cpuNodes = new Map(cpuProfile.nodes.map(node => [node.id, node]));
+    const cpuTotals = new Map();
+    cpuProfile.samples.forEach((nodeId, index) => {
+      const node = cpuNodes.get(nodeId);
+      if (!node) return;
+      const frame = node.callFrame || {};
+      const key = [frame.url || "", frame.functionName || "(anonymous)"].join("|");
+      const previous = cpuTotals.get(key) || { url: frame.url || "", functionName: frame.functionName || "(anonymous)", microseconds: 0 };
+      previous.microseconds += cpuProfile.timeDeltas?.[index] || 0;
+      cpuTotals.set(key, previous);
+    });
+    const cpuHotspots = [...cpuTotals.values()]
+      .sort((a, b) => b.microseconds - a.microseconds)
+      .slice(0, 20)
+      .map(item => ({
+        url: item.url,
+        functionName: item.functionName,
+        selfTimeMs: Math.round(item.microseconds / 10) / 100
+      }));
 
     await page.waitForFunction(() =>
       (document.querySelector("#log")?.textContent || "").includes("Profils Crinolo validés :"),
@@ -268,6 +292,7 @@ async function runAttempt(browser, attempt) {
       syncedProfile,
       crinoloProfiles,
       browserMetrics,
+      cpuHotspots,
       relayRequests,
       pageErrors,
       failedLocalAssets
