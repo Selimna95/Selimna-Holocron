@@ -103,7 +103,7 @@ try {
   }, null, { timeout: 30000 });
   const gateState = await page.locator("#gateMessage").evaluate(node => ({ text: node.textContent, state: node.dataset.state }));
   assert.equal(await page.locator("#holocronChambers").isVisible(), true,
-    "Profile synchronization must open the chambers: " + JSON.stringify({ gateState, relayRequests }));
+    "Profile synchronization must open the chambers: " + JSON.stringify({ gateState, relayRequests, loadLog: await page.locator("#log").textContent() }));
   const profileSyncMs = Date.now() - syncStarted;
 
   const syncedProfile = await page.evaluate(() => ({
