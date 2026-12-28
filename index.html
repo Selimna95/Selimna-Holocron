@@ -22,15 +22,15 @@ body{overflow-x:hidden;color:#f2eee5;font-family:Inter,"Segoe UI",sans-serif}
 #holocronGate .temple-crawl{position:absolute;inset:0;z-index:3;display:grid;place-items:center;perspective:480px;overflow:hidden;pointer-events:none}
 #holocronGate .temple-crawl-copy{position:absolute;top:43%;left:50%;width:min(690px,76vw);transform:translate(-50%,0) rotateX(24deg);transform-origin:50% 100%;text-align:center;color:#d7cba8;text-shadow:0 0 12px #000;font:500 clamp(16px,2vw,25px)/1.9 Georgia,serif;letter-spacing:.08em;animation:templeCrawlDepth 3.2s cubic-bezier(.38,0,.68,.25) forwards}
 @keyframes templeCrawlDepth{0%{opacity:0;transform:translate(-50%,36vh) rotateX(24deg) scale(1.05)}8%{opacity:1}62%{opacity:.94}100%{opacity:0;transform:translate(-50%,-70vh) rotateX(24deg) scale(.07)}}
-#holocronGate .temple-gate.intro-seen .temple-crawl{display:none}
-#holocronGate .gate-login{position:absolute;z-index:5;left:50%;top:64%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 36px));padding:clamp(15px,2.2vh,24px) clamp(16px,2vw,24px) 14px;text-align:center;opacity:1!important;animation:none!important}
+#holocronGate.temple-gate.intro-seen .temple-crawl{display:none}
+#holocronGate .gate-login{position:absolute;z-index:5;left:50%;top:64%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 36px));padding:clamp(15px,2.2vh,24px) clamp(16px,2vw,24px) 14px;text-align:center;border:1px solid rgba(216,183,122,.3);border-radius:15px;background:linear-gradient(145deg,rgba(13,10,14,.92),rgba(5,4,7,.91));box-shadow:0 24px 70px rgba(0,0,0,.52),inset 0 1px rgba(255,255,255,.04);opacity:1!important;animation:none!important}
 #holocronGate .gate-login-intro{margin:0 0 15px;text-align:left}
 #holocronGate .gate-login-intro h1{margin:7px 0 5px;color:#f4eee0;font:500 clamp(18px,2vw,25px)/1.1 Georgia,serif;letter-spacing:.16em}
 #holocronGate .gate-login-intro p{margin:0;color:#aaa99e;font-size:12px;line-height:1.55}
 #holocronGate .gate-login>label{display:block;margin:0 0 7px;color:#d4c8a8;font-size:9px;letter-spacing:.18em;text-align:left}
 #holocronGate .gate-input-wrap{display:flex;align-items:center;height:47px;border:1px solid rgba(201,191,158,.36);background:rgba(0,0,0,.76)}
 #holocronGate .gate-input-wrap input{width:100%;min-width:0;height:100%;min-height:44px;border:0;background:transparent;color:#fff;font-size:16px;letter-spacing:.2em}
-#holocronGate .gate-login button{min-height:45px;margin-top:3px}
+#holocronGate .gate-login button{display:inline-flex;align-items:center;justify-content:center;width:76%;min-height:45px;margin:9px auto 3px;padding:0 16px;border:1px solid rgba(216,183,122,.42);border-radius:9px;background:linear-gradient(135deg,#7e251d,#34110f);color:#f5e9d2;font-size:10px;font-weight:800;letter-spacing:.13em;cursor:pointer}
 #holocronGate .gate-instructions{margin:8px 0;color:#aaa99e;font-size:11px;line-height:1.5;text-align:left}
 #holocronGate .gate-message{min-height:18px;margin-top:7px;font-size:10px;letter-spacing:.025em}
 #holocronGate .gate-footer{position:absolute;z-index:6;left:clamp(18px,4vw,64px);right:clamp(18px,4vw,64px);bottom:clamp(12px,2.2vh,24px);display:flex;justify-content:space-between;color:#999b8c;font-size:9px}
