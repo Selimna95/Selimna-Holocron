@@ -71,6 +71,8 @@ const gameData = {
 };
 const calculated = calculateCrinoloProfile(source, calculator, gameData);
 assert.equal(calculated.error, null);
+assert.equal(calculated.profile.base_id, "TEST_UNIT",
+  "Crinolo profiles must retain the source base_id so the Worker can map them back to roster characters.");
 assert.deepEqual(receivedUnit.equipped, [{ equipmentId: "GEAR_A" }, { equipmentId: "GEAR_C" }]);
 assert.equal(calculated.profile.base_stats.Health, 1100);
 assert.equal(calculated.profile.base_stats.Speed, 125);
