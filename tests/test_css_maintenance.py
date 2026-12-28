@@ -43,6 +43,8 @@ class CssMaintenanceTests(unittest.TestCase):
         self.assertIn("'entrance.css?v=4.0.46-crawl-restart'", adapter)
         self.assertIn("function ensureChambersStyles()", adapter)
         self.assertIn("function ensureAppAssets()", adapter)
+        self.assertIn("'modules/search-index.js?v=1.0.0-incremental-prefix-cache'", adapter)
+        self.assertIn("'modules/faction-catalog.js?v=1.0.0-gamedata-factions'", adapter)
         self.assertIn("async function showApp()", adapter)
         self.assertNotIn("holocron-static.css", html)
 

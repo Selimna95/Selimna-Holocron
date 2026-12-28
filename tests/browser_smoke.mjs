@@ -99,6 +99,36 @@ try {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 1440, height: 1000 });
 
+  // The large Sanctuaire styles and feature modules are intentionally absent from the entry page.
+  const initialAppAssets = await page.evaluate(() => ({
+    appStyles: [...document.styleSheets].some(sheet => sheet.href?.includes("/app.css")),
+    featureScripts: [...document.scripts].some(script => /(?:gac-usage\.js|modules\/(?:seigneur-gac|acolyte|disciple|seigneur|seigneur-impact|visionnaire|runtime|core|mod-engine|search-index|faction-catalog)\.js)/.test(script.src)),
+    externalStyles: [...document.styleSheets].some(sheet => sheet.href),
+  }));
+  assert.deepEqual(initialAppAssets, { appStyles: false, featureScripts: false, externalStyles: false },
+    "Sanctuaire styles and feature modules must not load before the user chooses the red Holocron.");
+
+  // Reveal the choice surface as a successful profile sync would, then exercise the real red-Holocron handler.
+  await page.evaluate(() => {
+    document.querySelector("#templeScene").hidden = true;
+    document.querySelector("#holocronChambers").hidden = false;
+    document.querySelector("#holocronGate").classList.add("intro-seen");
+  });
+  await page.locator("#redHolocron").evaluate(button => button.click());
+  await page.locator("#appShell").waitFor({ state: "visible" });
+  const appAssetsLoaded = await page.evaluate(() => ({
+    app: [...document.styleSheets].some(sheet => sheet.href?.includes("/app.css")),
+    visionnaire: [...document.styleSheets].some(sheet => sheet.href?.includes("/visionnaire.css")),
+    syncScripts: [...document.scripts].map(script => script.src.split("/").pop().split("?")[0])
+      .filter(name => ["mod-engine.js", "search-index.js", "faction-catalog.js", "core.js"].includes(name)),
+    appScripts: [...document.scripts].map(script => script.src.split("/").pop().split("?")[0])
+      .filter(name => ["gac-usage.js", "seigneur-gac.js", "acolyte.js", "disciple.js", "seigneur.js", "seigneur-impact.js", "visionnaire.js", "runtime.js"].includes(name)),
+  }));
+  assert.deepEqual(appAssetsLoaded, {
+    app: true, visionnaire: true,
+    syncScripts: ["mod-engine.js", "search-index.js", "faction-catalog.js", "core.js"],
+    appScripts: ["gac-usage.js", "seigneur-gac.js", "acolyte.js", "disciple.js", "seigneur.js", "seigneur-impact.js", "visionnaire.js", "runtime.js"],
+  }, "Synchronisation and Sanctuary assets must load on demand in dependency order.");
   const searchIndexContract = await page.evaluate(() => {
     const index = window.HolocronSearchIndex?.createSearchIndex?.();
     if (!index) return null;
@@ -116,34 +146,6 @@ try {
   }));
   assert.equal(factionCatalogContract.loaded, true, "The gameData faction catalog must load before the application core");
   assert.deepEqual(factionCatalogContract.exactCategoryMatch, ["First Order"]);
-
-  // The large Sanctuaire styles and feature modules are intentionally absent from the entry page.
-  const initialAppAssets = await page.evaluate(() => ({
-    appStyles: [...document.styleSheets].some(sheet => sheet.href?.includes("/app.css")),
-    featureScripts: [...document.scripts].some(script => /(?:gac-usage\.js|modules\/(?:seigneur-gac|acolyte|disciple|seigneur|seigneur-impact|visionnaire|runtime|core|mod-engine)\.js)/.test(script.src)),
-    externalStyles: [...document.styleSheets].some(sheet => sheet.href),
-  }));
-  assert.deepEqual(initialAppAssets, { appStyles: false, featureScripts: false, externalStyles: false },
-    "Sanctuaire styles and feature modules must not load before the user chooses the red Holocron.");
-
-  // Reveal the choice surface as a successful profile sync would, then exercise the real red-Holocron handler.
-  await page.evaluate(() => {
-    document.querySelector("#templeScene").hidden = true;
-    document.querySelector("#holocronChambers").hidden = false;
-    document.querySelector("#holocronGate").classList.add("intro-seen");
-  });
-  await page.locator("#redHolocron").evaluate(button => button.click());
-  await page.locator("#appShell").waitFor({ state: "visible" });
-  const appAssetsLoaded = await page.evaluate(() => ({
-    app: [...document.styleSheets].some(sheet => sheet.href?.includes("/app.css")),
-    visionnaire: [...document.styleSheets].some(sheet => sheet.href?.includes("/visionnaire.css")),
-    scripts: [...document.scripts].map(script => script.src.split("/").pop().split("?")[0])
-      .filter(name => ["gac-usage.js", "seigneur-gac.js", "acolyte.js", "disciple.js", "seigneur.js", "seigneur-impact.js", "visionnaire.js", "runtime.js"].includes(name)),
-  }));
-  assert.deepEqual(appAssetsLoaded, {
-    app: true, visionnaire: true,
-    scripts: ["gac-usage.js", "seigneur-gac.js", "acolyte.js", "disciple.js", "seigneur.js", "seigneur-impact.js", "visionnaire.js", "runtime.js"],
-  }, "Sanctuaire styles and feature modules must load on demand in dependency order.");
 
   // Seigneur's bridge must load the freshly collected full GAC unit/fleet usage snapshot.
   const gacBridge = await page.evaluate(async () => {

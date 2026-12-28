@@ -8,6 +8,8 @@
   const STYLE_ORDER=['app.css','visionnaire.css','holocron-system.css','entrance.css'];
   const SYNC_SCRIPT_ASSETS=[
     'modules/mod-engine.js?v=0.3.34-crinolo-defense-components',
+    'modules/search-index.js?v=1.0.0-incremental-prefix-cache',
+    'modules/faction-catalog.js?v=1.0.0-gamedata-factions',
     'modules/core.js?v=4.2.49-profile-coverage'
   ];
   const CHAMBER_STYLE_ASSETS=[
