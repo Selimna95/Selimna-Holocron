@@ -214,6 +214,17 @@ async function runAttempt(browser, attempt) {
     await page.locator("#appShell").waitFor({ state: "visible", timeout: 30000 });
     const sanctuaryReadyMs = Date.now() - sanctuaryStarted;
 
+    await page.waitForFunction(() =>
+      /Profils Crinolo validés\\s*:\\s*\\d+\\s*\\/\\s*\\d+/i.test(
+        document.querySelector("#log")?.textContent || ""
+      ), null, { timeout: 180000 });
+    const profilePrecomputeMs = await page.evaluate(() => {
+      const entries = performance.getEntriesByName("holocron-crinolo-precompute");
+      return entries.length ? Math.round(entries[entries.length - 1].duration) : null;
+    });
+    assert.ok(profilePrecomputeMs !== null,
+      "The background Crinolo batch must publish a measurable completion time.");
+
     await page.evaluate(() => document.fonts?.ready.then(() => true));
     const browserMetrics = await page.evaluate(() => {
       const resources = performance.getEntriesByType("resource");
@@ -255,7 +266,7 @@ async function runAttempt(browser, attempt) {
 
     return {
       attempt,
-      timingsMs: { portalReady: portalReadyMs, profileSync: profileSyncMs, sanctuaryReady: sanctuaryReadyMs },
+      timingsMs: { portalReady: portalReadyMs, profileSync: profileSyncMs, sanctuaryReady: sanctuaryReadyMs, profilePrecompute: profilePrecomputeMs },
       syncedProfile,
       crinoloProfiles,
       browserMetrics,
@@ -277,7 +288,8 @@ try {
   const mediansMs = {
     portalReady: median(runs.map(run => run.timingsMs.portalReady)),
     profileSync: median(runs.map(run => run.timingsMs.profileSync)),
-    sanctuaryReady: median(runs.map(run => run.timingsMs.sanctuaryReady))
+    sanctuaryReady: median(runs.map(run => run.timingsMs.sanctuaryReady)),
+    profilePrecompute: median(runs.map(run => run.timingsMs.profilePrecompute))
   };
   const report = {
     scenario: "334 real optimizer-profile identities + six equipped mods each -> real sync and Crinolo batch -> red Holocron",
