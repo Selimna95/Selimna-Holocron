@@ -17,7 +17,8 @@ for (const name of files) {
 const quality = workflows.get('quality.yml');
 const reviewGate = workflows.get('review-gate.yml');
 assert.ok(reviewGate, 'A tool-review gate workflow must exist');
-assert.equal(reviewGate.on.pull_request, undefined, 'The review gate must not fail before a review can exist');
+assert.deepEqual(reviewGate.on.pull_request.types, ['opened', 'synchronize', 'reopened']);
+assert.ok(Object.hasOwn(reviewGate.on || {}, 'workflow_dispatch'), 'The review gate must support the bot publication workflow');
 assert.deepEqual(reviewGate.on.pull_request_review.types, ['submitted', 'edited', 'dismissed']);
 const reviewGateScript = reviewGate.jobs?.['review-gate']?.steps?.find(step => step.uses === 'actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b')?.with?.script || '';
 assert.match(reviewGateScript, /Relecture automatisée du diff complet effectuée\./);
@@ -27,6 +28,8 @@ assert.ok(quality, 'Quality workflow must exist');
 assert.ok(deploy, 'Quality-gated Pages workflow must exist');
 assert.equal(quality.name, 'Quality checks');
 assert.ok(deploy.on?.workflow_run, 'Pages deployment must wait for a workflow_run');
+assert.ok(Object.hasOwn(deploy.on || {}, 'workflow_dispatch'), 'Pages deployment must support verified manual dispatch');
+assert.ok(Object.hasOwn(quality.on || {}, 'workflow_dispatch'), 'Quality checks must support the protected bot PR flow');
 assert.deepEqual(deploy.on.workflow_run.workflows, [quality.name]);
 assert.deepEqual(deploy.on.workflow_run.branches, ['main']);
 assert.deepEqual(deploy.on.workflow_run.types, ['completed']);
