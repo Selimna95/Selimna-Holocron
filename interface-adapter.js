@@ -5,6 +5,107 @@
   'use strict';
 
   const DEFAULT_RELAY='https://swgoh-optimizer-relay.lorg75017.workers.dev';
+  const STYLE_ORDER=['app.css','visionnaire.css','holocron-system.css','entrance.css'];
+  const SYNC_SCRIPT_ASSETS=[
+    'modules/mod-engine.js?v=0.3.34-crinolo-defense-components',
+    'modules/search-index.js?v=1.0.0-incremental-prefix-cache',
+    'modules/faction-catalog.js?v=1.0.0-gamedata-factions',
+    'modules/core.js?v=4.2.49-profile-coverage'
+  ];
+  const CHAMBER_STYLE_ASSETS=[
+    'holocron-system.css?v=4.0.0-disciple-clarity',
+    'entrance.css?v=4.0.46-crawl-restart'
+  ];
+  const APP_STYLE_ASSETS=[
+    'app.css?v=4.1.4-defense-percent-diagnostics',
+    'visionnaire.css?v=4.1.61-kyber-refresh'
+  ];
+  const APP_SCRIPT_ASSETS=[
+    'gac-usage.js?v=3.6.0-gac-freshness',
+    'modules/seigneur-gac.js?v=1.1.0-history-fallback',
+    'modules/acolyte.js?v=3.4.9-weak-donor-recipient',
+    'modules/disciple.js?v=3.5.10-validated-gear-speed',
+    'modules/seigneur.js?v=3.9.20-exact-profile-speed',
+    'modules/seigneur-impact.js?v=1.0.2-partial-impact-status',
+    'modules/visionnaire.js?v=4.1.93-exact-speed-prefilter',
+    'modules/runtime.js?v=3.7.1-visionnaire-page'
+  ];
+  let syncAssetsPromise=null;
+  let chamberStylesPromise=null;
+  let appAssetsPromise=null;
+  function loadStylesheet(href){
+    const absolute=new URL(href,document.baseURI).href;
+    const existing=Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(link=>link.href===absolute);
+    if(existing?.sheet) return Promise.resolve();
+    return new Promise((resolve,reject)=>{
+      const link=existing||document.createElement('link');
+      link.rel='stylesheet';
+      link.href=href;
+      link.onload=()=>resolve();
+      link.onerror=()=>reject(new Error('Impossible de charger la feuille de style '+href));
+      if(!existing){
+        const targetIndex=STYLE_ORDER.indexOf(new URL(absolute).pathname.split('/').pop());
+        const laterStyle=Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(current=>{
+          const currentIndex=STYLE_ORDER.indexOf(new URL(current.href).pathname.split('/').pop());
+          return currentIndex>targetIndex;
+        });
+        if(laterStyle) document.head.insertBefore(link,laterStyle);
+        else document.head.appendChild(link);
+      }
+    });
+  }
+  function loadScript(src){
+    const absolute=new URL(src,document.baseURI).href;
+    const existing=Array.from(document.scripts).find(script=>script.src===absolute);
+    if(existing?.dataset.loaded==='true') return Promise.resolve();
+    return new Promise((resolve,reject)=>{
+      const script=existing||document.createElement('script');
+      script.src=src;
+      script.async=false;
+      script.onload=()=>{script.dataset.loaded='true';resolve();};
+      script.onerror=()=>reject(new Error('Impossible de charger le module '+src));
+      if(!existing) document.body.appendChild(script);
+    });
+  }
+  function ensureSyncAssets(){
+    if(!syncAssetsPromise){
+      syncAssetsPromise=SYNC_SCRIPT_ASSETS.reduce(
+        (chain,src)=>chain.then(()=>loadScript(src)),
+        Promise.resolve()
+      ).catch(error=>{
+        syncAssetsPromise=null;
+        throw error;
+      });
+    }
+    return syncAssetsPromise;
+  }
+  function ensureChambersStyles(){
+    if(!chamberStylesPromise){
+      chamberStylesPromise=CHAMBER_STYLE_ASSETS.reduce(
+        (chain,href)=>chain.then(()=>loadStylesheet(href)),
+        Promise.resolve()
+      ).catch(error=>{
+        chamberStylesPromise=null;
+        throw error;
+      });
+    }
+    return chamberStylesPromise;
+  }
+  function ensureAppAssets(){
+    if(!appAssetsPromise){
+      appAssetsPromise=(async()=>{
+        await ensureSyncAssets();
+        await ensureChambersStyles();
+        for(const href of APP_STYLE_ASSETS) await loadStylesheet(href);
+        for(const src of APP_SCRIPT_ASSETS) await loadScript(src);
+      })().catch(error=>{
+        appAssetsPromise=null;
+        throw error;
+      });
+    }
+    return appAssetsPromise;
+  }
+
   function el(id){ return document.getElementById(id); }
   function text(id,v){ const n=el(id); if(n) n.textContent=String(v ?? ''); }
   let transitionInProgress=false;
@@ -161,14 +262,18 @@
     }
   }
 
-  function showApp(){
+  async function showApp(){
+    try{await ensureAppAssets();}
+    catch(error){setGate('INTERFACE DU SANCTUAIRE INDISPONIBLE · '+error.message,'error');return;}
     const gate=el('holocronGate'), shell=el('appShell'), chambers=el('holocronChambers');
     if(shell) shell.hidden=false; if(chambers) chambers.hidden=true; if(gate) gate.hidden=true;
     const back=el('returnToHolocrons'); if(back) back.hidden=false;
     renderDecision();
     try{sessionStorage.setItem('holocronSessionEstablished','1');const ally=String(el('allyCode')?.value||'').replace(/\D/g,'').slice(0,9);if(ally.length===9)sessionStorage.setItem('holocronLastAllyCode',ally);}catch(_){}
   }
-  function showChambers(){
+  async function showChambers(){
+    try{await ensureChambersStyles();}
+    catch(error){setGate('ENTRÉE DU TEMPLE INDISPONIBLE · '+error.message,'error');return;}
     const gate=el('holocronGate'),temple=el('templeScene'),chambers=el('holocronChambers'),shell=el('appShell');
     if(shell)shell.hidden=true;if(gate)gate.hidden=false;if(temple)temple.hidden=true;if(chambers){chambers.hidden=false;chambers.scrollTop=0;}
     if(gate){gate.classList.remove('is-success','is-loading');gate.classList.add('intro-seen');}
@@ -209,11 +314,9 @@
     const legacy=el('allyCode'); if(legacy) legacy.value=ally;
     setGate('IDENTIFICATION DU ROSTER · CHARGEMENT DES DONNÉES','loading');
     const btn=el('gateActivate'); if(btn) btn.disabled=true;
-    if(typeof window.loadRemotePlayer!=='function'){
-      setGate('MOTEUR DE SYNCHRONISATION INDISPONIBLE','error');
-      if(btn) btn.disabled=false; return;
-    }
     try{
+      await Promise.all([ensureSyncAssets(),ensureChambersStyles()]);
+      if(typeof window.loadRemotePlayer!=='function') throw new Error('MOTEUR DE SYNCHRONISATION INDISPONIBLE');
       const loaded=await window.loadRemotePlayer();
       if(loaded===false) throw new Error('Le chargement du compte a échoué. Consultez le journal.');
       const data=(typeof currentData!=='undefined')?currentData:null;
@@ -221,7 +324,7 @@
       const ships=(typeof rosterShips!=='undefined' && Array.isArray(rosterShips))?rosterShips:[];
       const modsNow=(typeof mods!=='undefined' && Array.isArray(mods))?mods:[];
       if(data && (chars.length || ships.length || modsNow.length)){
-        setGate('ROSTER SYNCHRONISÉ · CHOISIS TON HOLOCRON','ok'); showChambers();
+        setGate('ROSTER SYNCHRONISÉ · CHOISIS TON HOLOCRON','ok'); await showChambers();
       }else{
         setGate('SYNCHRONISATION INCOMPLÈTE · Consultez le journal de chargement.','error');
       }
@@ -232,13 +335,13 @@
     }
   }
 
-  function init(){
+  async function init(){
     const gateBtn=el('gateActivate');if(gateBtn)gateBtn.addEventListener('click',startLegacyLoad);
     const code=el('gateAllyCode');if(code)code.addEventListener('keydown',e=>{if(e.key==='Enter')startLegacyLoad();});
     const relayInput=el('gateRelayUrl');if(relayInput)relayInput.value=safeStorageGet('swgohRelayUrl')||DEFAULT_RELAY;
     const red=el('redHolocron');if(red)red.addEventListener('click',event=>{event.preventDefault();launchEnergyStorm('red',showApp);});
     const back=el('returnToHolocrons');if(back)back.addEventListener('click',showChambers);
-    window.addEventListener('holocron:data-updated',renderDecision);
+    window.addEventListener('holocron:data-updated',()=>{if(!el('appShell')?.hidden)renderDecision();});
     window.addEventListener('storage',event=>{if(event.key==='swgohRelayUrl'&&relayInput)relayInput.value=event.newValue||DEFAULT_RELAY;});
     try{
       const introPlayed=sessionStorage.getItem('holocronIntroPlayedV2')==='1';
@@ -260,19 +363,20 @@
       const savedAlly=sessionStorage.getItem('holocronLastAllyCode')||'';
       const profileLoaded=sessionStorage.getItem('holocronProfileLoaded')==='1';
       if(profileLoaded && sessionStorage.getItem('holocronSessionEstablished')!=='1' && /^\d{9}$/.test(savedAlly)){
+        await Promise.all([ensureSyncAssets(),ensureChambersStyles()]);
         if(el('gateAllyCode'))el('gateAllyCode').value=savedAlly;
         if(el('holocronGate'))el('holocronGate').hidden=false;
         if(el('templeScene'))el('templeScene').hidden=true;
         if(el('holocronChambers'))el('holocronChambers').hidden=false;
-        if(typeof window.loadRemotePlayer==='function')window.loadRemotePlayer().then(ok=>{if(ok===false){if(el('holocronChambers'))el('holocronChambers').hidden=true;if(el('templeScene'))el('templeScene').hidden=false;sessionStorage.removeItem('holocronProfileLoaded');}renderDecision();}).catch(()=>{if(el('holocronChambers'))el('holocronChambers').hidden=true;if(el('templeScene'))el('templeScene').hidden=false;sessionStorage.removeItem('holocronProfileLoaded');});
+        if(typeof window.loadRemotePlayer==='function')window.loadRemotePlayer().then(ok=>{if(ok===false){if(el('holocronChambers'))el('holocronChambers').hidden=true;if(el('templeScene'))el('templeScene').hidden=false;sessionStorage.removeItem('holocronProfileLoaded');}}).catch(()=>{if(el('holocronChambers'))el('holocronChambers').hidden=true;if(el('templeScene'))el('templeScene').hidden=false;sessionStorage.removeItem('holocronProfileLoaded');});
       }
       if(sessionStorage.getItem('holocronSessionEstablished')==='1' && /^\d{9}$/.test(savedAlly)){
+        await ensureAppAssets();
         const legacy=el('allyCode');if(legacy)legacy.value=savedAlly;if(el('gateAllyCode'))el('gateAllyCode').value=savedAlly;
         if(el('appShell'))el('appShell').hidden=false;if(el('holocronGate'))el('holocronGate').hidden=true;if(back)back.hidden=false;
         if(typeof window.loadRemotePlayer==='function')window.loadRemotePlayer().then(ok=>{if(ok===false){if(el('holocronGate'))el('holocronGate').hidden=false;if(el('templeScene'))el('templeScene').hidden=true;if(el('holocronChambers'))el('holocronChambers').hidden=false;if(el('appShell'))el('appShell').hidden=true;if(back)back.hidden=true;}renderDecision();}).catch(()=>{if(el('holocronGate'))el('holocronGate').hidden=false;if(el('templeScene'))el('templeScene').hidden=true;if(el('holocronChambers'))el('holocronChambers').hidden=false;if(el('appShell'))el('appShell').hidden=true;if(back)back.hidden=true;});
       }
     }catch(_){}
-    renderDecision();
   }
 
   window.addEventListener('DOMContentLoaded',init);

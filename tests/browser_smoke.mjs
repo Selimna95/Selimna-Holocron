@@ -50,6 +50,85 @@ try {
   await page.locator("#gateActivate").waitFor({ state: "visible" });
   assert.match(await page.title(), /Selimna’s Holocron/);
 
+  // The Ally Code form must be usable immediately; the cinematic crawl is decorative
+  // and must never hide or delay the primary action.
+  const gateFirstPaint = await page.evaluate(() => {
+    const form = document.querySelector("#holocronGate .gate-login");
+    const input = document.querySelector("#gateAllyCode");
+    const button = document.querySelector("#gateActivate");
+    const style = getComputedStyle(form);
+    return {
+      opacity: style.opacity,
+      animationName: style.animationName,
+      inputVisible: Boolean(input && input.getClientRects().length),
+      buttonVisible: Boolean(button && button.getClientRects().length),
+      zIndex: Number(style.zIndex),
+    };
+  });
+  assert.equal(gateFirstPaint.opacity, "1", "The login form must be visible on first paint.");
+  assert.equal(gateFirstPaint.animationName, "none", "The login form must not wait for the crawl animation.");
+  assert.equal(gateFirstPaint.inputVisible, true);
+  assert.equal(gateFirstPaint.buttonVisible, true);
+  assert.ok(gateFirstPaint.zIndex >= 4, "The login form must remain above the decorative crawl.");
+
+  await page.locator("#gateAllyCode").focus();
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "gateActivate",
+    "Keyboard users must reach the primary action directly after the Ally Code field.");
+
+  for (const width of [360, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const layout = await page.evaluate(() => {
+      const form = document.querySelector("#holocronGate .gate-login");
+      const rect = form.getBoundingClientRect();
+      return {
+        visible: getComputedStyle(form).opacity === "1",
+        left: rect.left,
+        right: rect.right,
+        width: rect.width,
+        viewport: document.documentElement.clientWidth,
+      };
+    });
+    assert.equal(layout.visible, true, "The login form must remain visible at " + width + "px.");
+    assert.ok(layout.left >= -1 && layout.right <= layout.viewport + 1,
+      "The login form must fit the viewport at " + width + "px: " + JSON.stringify(layout));
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const reducedMotion = await page.evaluate(() => getComputedStyle(document.querySelector(".temple-crawl-copy")).animationName);
+  assert.equal(reducedMotion, "none", "Reduced-motion preference must suppress the decorative crawl.");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
+  // The large Sanctuaire styles and feature modules are intentionally absent from the entry page.
+  const initialAppAssets = await page.evaluate(() => ({
+    appStyles: [...document.styleSheets].some(sheet => sheet.href?.includes("/app.css")),
+    featureScripts: [...document.scripts].some(script => /(?:gac-usage\.js|modules\/(?:seigneur-gac|acolyte|disciple|seigneur|seigneur-impact|visionnaire|runtime|core|mod-engine|search-index|faction-catalog)\.js)/.test(script.src)),
+    externalStyles: [...document.styleSheets].some(sheet => sheet.href),
+  }));
+  assert.deepEqual(initialAppAssets, { appStyles: false, featureScripts: false, externalStyles: false },
+    "Sanctuaire styles and feature modules must not load before the user chooses the red Holocron.");
+
+  // Reveal the choice surface as a successful profile sync would, then exercise the real red-Holocron handler.
+  await page.evaluate(() => {
+    document.querySelector("#templeScene").hidden = true;
+    document.querySelector("#holocronChambers").hidden = false;
+    document.querySelector("#holocronGate").classList.add("intro-seen");
+  });
+  await page.locator("#redHolocron").evaluate(button => button.click());
+  await page.locator("#appShell").waitFor({ state: "visible" });
+  const appAssetsLoaded = await page.evaluate(() => ({
+    app: [...document.styleSheets].some(sheet => sheet.href?.includes("/app.css")),
+    visionnaire: [...document.styleSheets].some(sheet => sheet.href?.includes("/visionnaire.css")),
+    syncScripts: [...document.scripts].map(script => script.src.split("/").pop().split("?")[0])
+      .filter(name => ["mod-engine.js", "search-index.js", "faction-catalog.js", "core.js"].includes(name)),
+    appScripts: [...document.scripts].map(script => script.src.split("/").pop().split("?")[0])
+      .filter(name => ["gac-usage.js", "seigneur-gac.js", "acolyte.js", "disciple.js", "seigneur.js", "seigneur-impact.js", "visionnaire.js", "runtime.js"].includes(name)),
+  }));
+  assert.deepEqual(appAssetsLoaded, {
+    app: true, visionnaire: true,
+    syncScripts: ["mod-engine.js", "search-index.js", "faction-catalog.js", "core.js"],
+    appScripts: ["gac-usage.js", "seigneur-gac.js", "acolyte.js", "disciple.js", "seigneur.js", "seigneur-impact.js", "visionnaire.js", "runtime.js"],
+  }, "Synchronisation and Sanctuary assets must load on demand in dependency order.");
   const searchIndexContract = await page.evaluate(() => {
     const index = window.HolocronSearchIndex?.createSearchIndex?.();
     if (!index) return null;
@@ -89,12 +168,15 @@ try {
   assert.equal(gacBridge.priorityHelper, "function");
 
 
-  // Exercise the real navigation handler without requiring an account login.
-  await page.evaluate(() => {
-    document.querySelector("#holocronGate").style.display = "none";
-    document.querySelector("#appShell").hidden = false;
-    showPage("dashboard");
-  });
+
+  const stylesheetOrder = await page.evaluate(() =>
+    [...document.querySelectorAll('link[rel="stylesheet"]')]
+      .map(link => link.href.split("/").pop().split("?")[0])
+      .filter(name => ["app.css", "visionnaire.css", "holocron-system.css", "entrance.css"].includes(name))
+  );
+  assert.deepEqual(stylesheetOrder, ["app.css", "visionnaire.css", "holocron-system.css", "entrance.css"],
+    "Deferred styles must preserve the original CSS cascade order.");
+  await page.evaluate(() => showPage("dashboard"));
   await page.locator('aside.sidebar button.nav[data-page="help"]').click();
   assert.equal(await page.locator("body").getAttribute("data-page"), "help");
   assert.equal(await page.locator('aside.sidebar button.nav[data-page="help"]').getAttribute("aria-current"), "page");

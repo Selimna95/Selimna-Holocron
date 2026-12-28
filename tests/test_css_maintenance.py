@@ -32,13 +32,20 @@ def repeated_selector_extras(css: str) -> int:
 class CssMaintenanceTests(unittest.TestCase):
     def test_stylesheets_keep_the_intended_cascade_order(self):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
-        app = html.index('href="app.css?')
-        visionnaire = html.index('href="visionnaire.css?')
-        shared = html.index('href="holocron-system.css?')
-        entrance = html.index('href="entrance.css?')
-        self.assertLess(app, visionnaire)
-        self.assertLess(visionnaire, shared)
-        self.assertLess(shared, entrance)
+        adapter = (ROOT / "interface-adapter.js").read_text(encoding="utf-8")
+        initial_head = html.split("<noscript>", 1)[0]
+        for name in ["app.css", "visionnaire.css", "holocron-system.css", "entrance.css"]:
+            self.assertNotIn(f'href="{name}?', initial_head)
+        self.assertIn("const STYLE_ORDER=['app.css','visionnaire.css','holocron-system.css','entrance.css']", adapter)
+        self.assertIn("'app.css?v=4.1.4-defense-percent-diagnostics'", adapter)
+        self.assertIn("'visionnaire.css?v=4.1.61-kyber-refresh'", adapter)
+        self.assertIn("'holocron-system.css?v=4.0.0-disciple-clarity'", adapter)
+        self.assertIn("'entrance.css?v=4.0.46-crawl-restart'", adapter)
+        self.assertIn("function ensureChambersStyles()", adapter)
+        self.assertIn("function ensureAppAssets()", adapter)
+        self.assertIn("'modules/search-index.js?v=1.0.0-incremental-prefix-cache'", adapter)
+        self.assertIn("'modules/faction-catalog.js?v=1.0.0-gamedata-factions'", adapter)
+        self.assertIn("async function showApp()", adapter)
         self.assertNotIn("holocron-static.css", html)
 
     def test_static_chamber_overrides_are_consolidated_after_entrance_rules(self):
@@ -47,6 +54,22 @@ class CssMaintenanceTests(unittest.TestCase):
         self.assertIn("#holocronChambers {", entrance)
         self.assertIn("animation: none !important", entrance)
         self.assertFalse((ROOT / "holocron-static.css").exists())
+
+    def test_sanctuary_modules_are_loaded_on_demand_in_dependency_order(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        adapter = (ROOT / "interface-adapter.js").read_text(encoding="utf-8")
+        modules = [
+            "acolyte.js", "disciple.js", "seigneur.js",
+            "seigneur-impact.js", "visionnaire.js", "runtime.js",
+        ]
+        for module in modules:
+            with self.subTest(module=module):
+                self.assertNotIn(f'src="modules/{module}?', html)
+                self.assertIn(f"modules/{module}?", adapter)
+        positions = [adapter.index(f"modules/{module}?") for module in modules]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn("for(const src of APP_SCRIPT_ASSETS) await loadScript(src)", adapter)
+        self.assertIn("async function showApp()", adapter)
 
     def test_visionnaire_logic_remains_separate_from_its_visual_styles(self):
         visionnaire_js = (ROOT / "modules" / "visionnaire.js").read_text(encoding="utf-8")

@@ -7,11 +7,41 @@
   <meta name="description" content="Selimna’s Holocron — Transforme ton inventaire de mods en décisions optimales">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icons/holocron-192.png" type="image/png">
-<link rel="stylesheet" href="app.css?v=4.1.4-defense-percent-diagnostics">
-<link rel="stylesheet" href="visionnaire.css?v=4.1.61-kyber-refresh" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="holocron-system.css?v=4.0.0-disciple-clarity" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="visionnaire.css?v=4.1.61-kyber-refresh"><link rel="stylesheet" href="holocron-system.css?v=4.0.0-disciple-clarity"></noscript>
-<link rel="stylesheet" href="entrance.css?v=4.0.46-crawl-restart">
+<style id="portal-critical">
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#050304}
+body{overflow-x:hidden;color:#f2eee5;font-family:Inter,"Segoe UI",sans-serif}
+#holocronGate.holocron-gate{position:fixed;inset:0;z-index:10000;overflow:hidden;min-height:100dvh;background:#020405;color:#f2eee5;isolation:isolate}
+#holocronGate[hidden],#appShell[hidden],.holocron-chambers[hidden]{display:none!important}
+#holocronGate .temple-scene{position:absolute;inset:0;overflow:hidden;background:#030506 url("assets/backgrounds/perso.jpg") center/cover no-repeat}
+#holocronGate .temple-scene:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.32),transparent 28%,transparent 72%,rgba(0,0,0,.38)),linear-gradient(180deg,rgba(0,0,0,.05),transparent 42%,rgba(0,0,0,.66));z-index:1}
+#holocronGate .temple-vignette{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 12%,rgba(0,0,0,.2) 50%,#000 100%)}
+#holocronGate .gate-brand{position:absolute;z-index:6;left:clamp(18px,4vw,64px);top:clamp(18px,4vw,48px);display:flex;flex-direction:column;gap:4px;text-shadow:0 1px 12px #000}
+#holocronGate .gate-brand span{font:600 9px Inter,"Segoe UI",sans-serif;letter-spacing:.35em;color:#b9b5a6}
+#holocronGate .gate-brand strong{font:500 clamp(13px,1.25vw,18px) Inter,"Segoe UI",sans-serif;letter-spacing:.19em;color:#eee7d5}
+#holocronGate .temple-crawl{position:absolute;inset:0;z-index:3;display:grid;place-items:center;perspective:480px;overflow:hidden;pointer-events:none}
+#holocronGate .temple-crawl-copy{position:absolute;top:43%;left:50%;width:min(690px,76vw);transform:translate(-50%,0) rotateX(24deg);transform-origin:50% 100%;text-align:center;color:#d7cba8;text-shadow:0 0 12px #000;font:500 clamp(16px,2vw,25px)/1.9 Georgia,serif;letter-spacing:.08em;animation:templeCrawlDepth 3.2s cubic-bezier(.38,0,.68,.25) forwards}
+@keyframes templeCrawlDepth{0%{opacity:0;transform:translate(-50%,36vh) rotateX(24deg) scale(1.05)}8%{opacity:1}62%{opacity:.94}100%{opacity:0;transform:translate(-50%,-70vh) rotateX(24deg) scale(.07)}}
+#holocronGate.temple-gate.intro-seen .temple-crawl{display:none}
+#holocronGate .gate-login{position:absolute;z-index:5;left:50%;top:64%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 36px));padding:clamp(15px,2.2vh,24px) clamp(16px,2vw,24px) 14px;text-align:center;border:1px solid rgba(216,183,122,.3);border-radius:15px;background:linear-gradient(145deg,rgba(13,10,14,.92),rgba(5,4,7,.91));box-shadow:0 24px 70px rgba(0,0,0,.52),inset 0 1px rgba(255,255,255,.04);opacity:1!important;animation:none!important}
+#holocronGate .gate-login-intro{margin:0 0 15px;text-align:left}
+#holocronGate .gate-login-intro h1{margin:7px 0 5px;color:#f4eee0;font:500 clamp(18px,2vw,25px)/1.1 Georgia,serif;letter-spacing:.16em}
+#holocronGate .gate-login-intro p{margin:0;color:#aaa99e;font-size:12px;line-height:1.55}
+#holocronGate .gate-login>label{display:block;margin:0 0 7px;color:#d4c8a8;font-size:9px;letter-spacing:.18em;text-align:left}
+#holocronGate .gate-input-wrap{display:flex;align-items:center;height:47px;border:1px solid rgba(201,191,158,.36);background:rgba(0,0,0,.76)}
+#holocronGate .gate-input-wrap input{width:100%;min-width:0;height:100%;min-height:44px;border:0;background:transparent;color:#fff;font-size:16px;letter-spacing:.2em}
+#holocronGate .gate-login button{display:inline-flex;align-items:center;justify-content:center;width:76%;min-height:45px;margin:9px auto 3px;padding:0 16px;border:1px solid rgba(216,183,122,.42);border-radius:9px;background:linear-gradient(135deg,#7e251d,#34110f);color:#f5e9d2;font-size:10px;font-weight:800;letter-spacing:.13em;cursor:pointer}
+#holocronGate .gate-instructions{margin:8px 0;color:#aaa99e;font-size:11px;line-height:1.5;text-align:left}
+#holocronGate .gate-message{min-height:18px;margin-top:7px;font-size:10px;letter-spacing:.025em}
+#holocronGate .gate-footer{position:absolute;z-index:6;left:clamp(18px,4vw,64px);right:clamp(18px,4vw,64px);bottom:clamp(12px,2.2vh,24px);display:flex;justify-content:space-between;color:#999b8c;font-size:9px}
+#holocronGate .gate-step{position:absolute;z-index:6;right:clamp(16px,3vw,48px);top:50%;transform:translateY(-50%);writing-mode:vertical-rl;color:#a4a48d}
+#holocronGate :where(button,input,summary):focus-visible{outline:2px solid #f0c982;outline-offset:3px}
+@media(max-width:700px){#holocronGate .gate-login{top:60%;width:min(430px,calc(100vw - 28px));padding:15px}#holocronGate .gate-step{display:none}#holocronGate .gate-footer{font-size:8px}}
+@media(max-width:380px){#holocronGate .gate-login{top:57%}#holocronGate .gate-login-intro p{font-size:11px}}
+@media(max-width:760px){#holocronGate .gate-login{max-height:78dvh;overflow-y:auto}}
+@media(prefers-reduced-motion:reduce){#holocronGate .temple-crawl-copy{animation:none!important}#holocronGate *{scroll-behavior:auto!important;transition-duration:.01ms!important}}
+</style>
+<noscript><link rel="stylesheet" href="app.css?v=4.1.4-defense-percent-diagnostics"><link rel="stylesheet" href="visionnaire.css?v=4.1.61-kyber-refresh"><link rel="stylesheet" href="holocron-system.css?v=4.0.0-disciple-clarity"><link rel="stylesheet" href="entrance.css?v=4.0.46-crawl-restart"></noscript>
 
 
 
@@ -489,20 +519,8 @@
 </div>
 <!-- V100: interface nouvelle / moteur technique V90 conservé intégralement. -->
 <script defer src="modules/build-identity.js?v=1.0.0-build-identity"></script>
-<script defer src="gac-usage.js?v=3.6.0-gac-freshness"></script>
-<script defer src="modules/seigneur-gac.js?v=1.1.0-history-fallback"></script>
 
 <script defer src="interface-adapter.js?v=4.0.47-crawl-restart-v2"></script>
-<script defer src="modules/mod-engine.js?v=0.3.34-crinolo-defense-components"></script>
-<script defer src="modules/search-index.js?v=1.0.0-incremental-prefix-cache"></script>
-<script defer src="modules/faction-catalog.js?v=1.0.0-gamedata-factions"></script>
-<script defer src="modules/core.js?v=4.2.49-profile-coverage"></script>
-<script defer src="modules/acolyte.js?v=3.4.9-weak-donor-recipient"></script>
-<script defer src="modules/disciple.js?v=3.5.10-validated-gear-speed"></script>
-<script defer src="modules/seigneur.js?v=3.9.20-exact-profile-speed"></script>
-<script defer src="modules/seigneur-impact.js?v=1.0.2-partial-impact-status"></script>
-<script defer src="modules/visionnaire.js?v=4.1.93-exact-speed-prefilter"></script>
-<script defer src="modules/runtime.js?v=3.7.1-visionnaire-page"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   const hadPreviousController = Boolean(navigator.serviceWorker.controller);
