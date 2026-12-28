@@ -357,6 +357,34 @@
             if(gate)gate.classList.add('intro-seen');
           }
         },{once:true});
+        const startCrawl=()=>{
+          if(crawl.classList.contains('is-running')||gate?.classList.contains('intro-seen'))return;
+          crawl.dataset.startedAt=String(performance.now());
+          crawl.classList.add('is-running');
+        };
+        if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+          if(typeof PerformanceObserver==='function'){
+            let observer=null;
+            let fallback=null;
+            const startAfterPaint=()=>{
+              if(observer)observer.disconnect();
+              if(fallback!==null)clearTimeout(fallback);
+              requestAnimationFrame(startCrawl);
+            };
+            try{
+              observer=new PerformanceObserver(list=>{
+                if(list.getEntries().length)startAfterPaint();
+              });
+              observer.observe({type:'largest-contentful-paint',buffered:true});
+              fallback=setTimeout(startAfterPaint,1800);
+            }catch(_){
+              if(observer)observer.disconnect();
+              requestAnimationFrame(()=>requestAnimationFrame(startCrawl));
+            }
+          }else{
+            requestAnimationFrame(()=>requestAnimationFrame(startCrawl));
+          }
+        }
       }
     }catch(_){}
     try{
