@@ -79,10 +79,13 @@ try {
     await page.evaluate(() => document.querySelector("#holocronGate")?.classList.add("intro-seen"));
     await capture(viewport.name, "portal", page, null);
     await page.evaluate(() => {
-      document.querySelector("#holocronGate").hidden = true;
-      document.querySelector("#appShell").hidden = false;
-      showPage("dashboard");
+      document.querySelector("#templeScene").hidden = true;
+      document.querySelector("#holocronChambers").hidden = false;
+      document.querySelector("#holocronGate").classList.add("intro-seen");
     });
+    await page.locator("#redHolocron").evaluate(button => button.click());
+    await page.locator("#appShell").waitFor({ state: "visible" });
+    await page.evaluate(() => showPage("dashboard"));
     await capture(viewport.name, "sanctuaire", page, "dashboard");
     await capture(viewport.name, "codex", page, "data");
     await capture(viewport.name, "seigneur", page, "mods-analysis");

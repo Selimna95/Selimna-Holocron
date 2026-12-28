@@ -10,6 +10,7 @@ class ModOwnerIntegrityTests(unittest.TestCase):
     def setUpClass(cls):
         cls.core = (ROOT / "modules/core.js").read_text(encoding="utf-8")
         cls.index = (ROOT / "index.html").read_text(encoding="utf-8")
+        cls.adapter = (ROOT / "interface-adapter.js").read_text(encoding="utf-8")
         cls.disciple = (ROOT / "modules/disciple.js").read_text(encoding="utf-8")
         cls.acolyte = (ROOT / "modules/acolyte.js").read_text(encoding="utf-8")
         cls.seigneur = (ROOT / "modules/seigneur.js").read_text(encoding="utf-8")
@@ -74,9 +75,17 @@ class ModOwnerIntegrityTests(unittest.TestCase):
         self.assertIn("window.HOLOCRON_GALACTIC_LEGENDS=HOLOCRON_GALACTIC_LEGENDS", self.core)
         self.assertIn("const KNOWN_GALACTIC_LEGEND_IDS=window.HOLOCRON_GALACTIC_LEGENDS;", self.seigneur)
         self.assertNotIn("JEDIMASTERKENOBI','GRANDMASTERLUKE','SITHPALPATINE", self.seigneur)
-        core_script = self.index.index('src="modules/core.js')
-        seigneur_script = self.index.index('src="modules/seigneur.js')
-        self.assertLess(core_script, seigneur_script)
+        self.assertIn('src="modules/core.js', self.index)
+        self.assertNotIn('src="modules/seigneur.js', self.index)
+        seigneur_script = self.adapter.index("'modules/seigneur.js?")
+        impact_script = self.adapter.index("'modules/seigneur-impact.js?")
+        visionnaire_script = self.adapter.index("'modules/visionnaire.js?")
+        runtime_script = self.adapter.index("'modules/runtime.js?")
+        self.assertLess(seigneur_script, impact_script)
+        self.assertLess(impact_script, visionnaire_script)
+        self.assertLess(visionnaire_script, runtime_script)
+        self.assertIn("for(const src of APP_SCRIPT_ASSETS) await loadScript(src)", self.adapter)
+        self.assertIn("await ensureAppAssets()", self.adapter)
 
     def test_speed_set_bonus_is_counted_when_base_speed_is_known(self):
         self.assertIn("beforeProjection.baseSpeed<=0&&beforeProjection.hasFourPieceSpeedSet", self.seigneur)
