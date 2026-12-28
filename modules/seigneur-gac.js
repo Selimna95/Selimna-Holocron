@@ -99,7 +99,8 @@
         const rowOrder=order++;
         const nameKey=keyOf(name);
         if(nameKey&&!byName.has(nameKey))byName.set(nameKey,{record,order:rowOrder});
-        for(const rawAlias of [name,record?.baseId,record?.base_id,record?.name]){
+        const recordAlias=record?.baseId||record?.base_id||record?.name;
+        for(const rawAlias of [name,recordAlias]){
           const alias=keyOf(rawAlias);
           if(alias&&!byAlias.has(alias))byAlias.set(alias,{record,order:rowOrder});
         }
