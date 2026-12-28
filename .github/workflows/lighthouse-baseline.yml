@@ -52,7 +52,7 @@ jobs:
           npx --no-install lighthouse http://127.0.0.1:8765/ \
             --chrome-flags="--headless --no-sandbox" \
             --only-categories=performance,accessibility,best-practices,seo \
-            --output=json --output-path=lighthouse-reports/portal.json
+            --output=json --save-assets --output-path=lighthouse-reports/portal.json
 
       - name: Audit blue GAC council
         run: |
