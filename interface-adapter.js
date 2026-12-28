@@ -20,12 +20,19 @@
       link.href=href;
       link.onload=()=>resolve();
       link.onerror=()=>reject(new Error('Impossible de charger la feuille de style '+href));
-      if(!existing) document.head.appendChild(link);
+      if(!existing){
+        const systemStyles=document.querySelector('link[href*="holocron-system.css"]');
+        if(systemStyles) document.head.insertBefore(link,systemStyles);
+        else document.head.appendChild(link);
+      }
     });
   }
   function ensureAppStyles(){
     if(!appStylesPromise){
-      appStylesPromise=Promise.all(APP_STYLE_ASSETS.map(loadStylesheet)).catch(error=>{
+      appStylesPromise=APP_STYLE_ASSETS.reduce(
+        (chain,href)=>chain.then(()=>loadStylesheet(href)),
+        Promise.resolve()
+      ).catch(error=>{
         appStylesPromise=null;
         throw error;
       });
@@ -238,8 +245,6 @@
     if(relay) safeStorageSet('swgohRelayUrl',relay);
     const legacy=el('allyCode'); if(legacy) legacy.value=ally;
     setGate('IDENTIFICATION DU ROSTER · CHARGEMENT DES DONNÉES','loading');
-    // Précharger l'interface Sanctuaire pendant la synchronisation, sans la télécharger sur l'écran d'entrée.
-    void ensureAppStyles().catch(error=>console.warn(error));
     const btn=el('gateActivate'); if(btn) btn.disabled=true;
     if(typeof window.loadRemotePlayer!=='function'){
       setGate('MOTEUR DE SYNCHRONISATION INDISPONIBLE','error');

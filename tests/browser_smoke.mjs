@@ -153,6 +153,13 @@ try {
   }));
   assert.deepEqual(appStylesLoaded, { app: true, visionnaire: true },
     "Sanctuaire and Visionnaire styles must load on demand when the red Holocron is opened.");
+  const stylesheetOrder = await page.evaluate(() =>
+    [...document.querySelectorAll('link[rel="stylesheet"]')]
+      .map(link => link.href.split("/").pop().split("?")[0])
+      .filter(name => ["app.css", "visionnaire.css", "holocron-system.css", "entrance.css"].includes(name))
+  );
+  assert.deepEqual(stylesheetOrder, ["app.css", "visionnaire.css", "holocron-system.css", "entrance.css"],
+    "Deferred styles must preserve the original CSS cascade order.");
   await page.evaluate(() => showPage("dashboard"));
   await page.locator('aside.sidebar button.nav[data-page="help"]').click();
   assert.equal(await page.locator("body").getAttribute("data-page"), "help");
