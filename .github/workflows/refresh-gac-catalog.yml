@@ -58,14 +58,18 @@ jobs:
           name: gac-usage-snapshots
           path: |
             gac-usage.json
-            gac-usage.js
           if-no-files-found: error
 
   publish:
+    concurrency:
+      group: gac-snapshot-publish-main
+      cancel-in-progress: false
     needs: import
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: write
+      pull-requests: write
+      actions: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -76,27 +80,7 @@ jobs:
         with:
           name: gac-usage-snapshots
           path: ./gac-artifacts
-      - name: Validate and publish snapshots
-        run: |
-          test -s gac-artifacts/gac-usage.json
-          test -s gac-artifacts/gac-usage.js
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          data = json.loads(Path("gac-artifacts/gac-usage.json").read_text(encoding="utf-8"))
-          count = sum(len(season.get("characters", {})) for season in data.get("seasons", []))
-          if data.get("sourceStatus") == "observed":
-              assert count > 0, "Observed GAC source cannot have an empty character dataset"
-          PY
-          cp gac-artifacts/gac-usage.json gac-usage.json
-          cp gac-artifacts/gac-usage.js gac-usage.js
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet -- gac-usage.json gac-usage.js; then
-            echo "GAC usage snapshots are already up to date."
-          else
-            git add gac-usage.json gac-usage.js
-            git commit -m "chore(gac): import browser-collected usage data"
-            git pull --rebase origin main
-            git push origin HEAD:main
-          fi
+      - name: Create a validated PR, run required checks, merge and deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/publish_gac_snapshot.py --kind usage --artifact-dir ./gac-artifacts --run-id "${{ github.run_id }}"
