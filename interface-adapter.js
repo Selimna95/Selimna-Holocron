@@ -373,7 +373,8 @@
             };
             try{
               observer=new PerformanceObserver(list=>{
-                if(list.getEntries().length)startAfterPaint();
+                const entries=list.getEntries();
+                if(entries.length){crawl.dataset.lcpAt=String(entries[0].startTime);startAfterPaint();}
               });
               observer.observe({type:'largest-contentful-paint',buffered:true});
               fallback=setTimeout(startAfterPaint,1800);
