@@ -11,7 +11,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE_EXTRA_SELECTOR_BLOCKS = {
     "app.css": 596,  # recalculated after removing five superseded mod-tier color rules
-    "holocron-system.css": 251,
+    "holocron-system.css": 249,
     "visionnaire.css": 4,
 }
 
