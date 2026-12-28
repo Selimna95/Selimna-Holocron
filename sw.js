@@ -20,6 +20,7 @@ const STATIC_ASSETS = [
   './holocron-system.css?v=4.0.0-disciple-clarity',
   './entrance.css?v=4.0.46-crawl-restart',
   './interface-adapter.js?v=4.0.47-crawl-restart-v2',
+  './modules/build-identity.js?v=1.0.0-build-identity',
   './gac-usage.js?v=3.6.0-gac-freshness',
   './modules/seigneur-gac.js?v=1.1.0-history-fallback',
   './modules/mod-engine.js?v=0.3.34-crinolo-defense-components',
