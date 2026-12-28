@@ -20,10 +20,19 @@ Le test `tests/test_css_maintenance.py` conserve les plafonds mesurés dans le d
 | Feuille | Occurrences supplémentaires de sélecteurs répétées autorisées |
 |---|---:|
 | `app.css` | 596 |
-| `holocron-system.css` | 249 |
+| `holocron-system.css` | 243 |
 | `visionnaire.css` | 4 |
 
 Ces chiffres sont des garde-fous de maintenance, pas un nombre de bugs confirmés. Les répétitions à l’intérieur de media queries ou de keyframes peuvent être légitimes.
+
+## Consolidations sûres réalisées
+
+- Suppression du doublon exact de l'état actif du lien Codex.
+- Suppression d'un bloc de quatre déclarations de base du Sanctuaire répété à l'identique.
+- Suppression du masquage mobile des lignes d'énergie déjà couvert par le breakpoint supérieur.
+- Suppression de deux media queries vides sans déclaration.
+
+Le plafond de `holocron-system.css` passe de 249 à 243 occurrences supplémentaires. Les snapshots bureau/mobile doivent rester pixel-identiques.
 
 ## Validation visuelle
 

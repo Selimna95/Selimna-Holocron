@@ -803,7 +803,7 @@ body[data-page="dashboard"] .decision-stage{display:none!important}
 body[data-page="dashboard"] .decision-header{margin-bottom:12px}
 @media(max-width:1150px){.sanctuary-energy-board{grid-template-columns:minmax(0,1fr) minmax(250px,1.1fr) minmax(0,1fr);gap:10px}.sanctuary-character-core{padding:22px 12px 15px}.sanctuary-character-portrait{width:88px;height:88px}}
 @media(max-width:800px){.sanctuary-energy-header{align-items:stretch;flex-direction:column}.sanctuary-character-picker{flex:1;min-width:0}.sanctuary-energy-board{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding-top:18px}.sanctuary-energy-lines{display:none}.sanctuary-character-core{grid-column:1/-1;grid-row:1}}
-@media(max-width:520px){.sanctuary-energy{padding:15px 11px}.sanctuary-energy-header h2{font-size:21px}.sanctuary-energy-board{grid-template-columns:minmax(0,1fr);gap:10px}.sanctuary-character-core{grid-column:1;grid-row:1}.sanctuary-energy-legend{font-size:7px}.sanctuary-energy-lines{display:none}}
+@media(max-width:520px){.sanctuary-energy{padding:15px 11px}.sanctuary-energy-header h2{font-size:21px}.sanctuary-energy-board{grid-template-columns:minmax(0,1fr);gap:10px}.sanctuary-character-core{grid-column:1;grid-row:1}.sanctuary-energy-legend{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.sanctuary-energy-lines path,.sanctuary-core-orbit.orbit-two{animation:none!important}}
 .sanctuary-core-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 @keyframes miniHolocronFloat{0%,100%{transform:translateY(0) rotateY(-8deg)}50%{transform:translateY(-3px) rotateY(8deg)}}
@@ -813,10 +813,10 @@ body[data-page="dashboard"] .decision-header{margin-bottom:12px}
 .knowledge-holocron-chamber:before{left:8%;right:8%;top:70px;height:1px}.knowledge-holocron-chamber:after{left:8%;right:8%;bottom:84px;height:1px}
 .knowledge-chamber-overline{position:relative;z-index:4;display:flex;justify-content:space-between;gap:14px;color:#b56b72;font:800 9px/1.5 var(--font-display);letter-spacing:.2em}.knowledge-chamber-overline span:last-child{color:#ff6576}
 @keyframes knowledgeAuraPulse{0%,100%{opacity:.65;transform:scale(.96)}50%{opacity:1;transform:scale(1.05)}}
-body[data-page="knowledge"] .nav-knowledge{color:#fff!important;border-color:rgba(255,75,95,.38)!important;background:rgba(255,48,72,.08)!important;box-shadow:inset 3px 0 #ff3048}
+
 @media(max-width:760px){.knowledge-holocron-chamber{min-height:625px;padding:18px 10px 24px}}
 @media(max-width:420px){.knowledge-holocron-chamber{min-height:590px;padding-inline:8px}}
-@media(prefers-reduced-motion:reduce){}
+
 
 
 /* V3.3.3 — Sanctuary account overview + clickable pyramidal Holocron navigation. */
@@ -829,10 +829,7 @@ body[data-page="dashboard"] .decision-stage>.decision-slogan{display:none!import
 body[data-page="dashboard"] .decision-stage>.decision-card{position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;grid-column:auto!important;grid-row:auto!important;width:auto!important;min-width:0!important;max-width:none!important;transform:none!important;margin:0!important}
 body[data-page="dashboard"] .decision-stage>.decision-bottom-status{position:relative!important;inset:auto!important;grid-column:1/-1!important;margin:0!important;padding:16px 18px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(110deg,rgba(255,255,255,.035),rgba(255,255,255,.008));}
 body[data-page="dashboard"] .decision-header{margin-bottom:18px}
-body[data-page="dashboard"] .decision-status{display:flex;align-items:center;gap:9px;padding:10px 14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.025);font:800 10px var(--font-display);letter-spacing:.12em;color:#cfc6c6}
-body[data-page="dashboard"] .decision-card-head strong{font-size:clamp(25px,3vw,38px)}
-body[data-page="dashboard"] .decision-card-title{margin-top:18px}
-body[data-page="dashboard"] .decision-bottom-status small{display:block;margin-top:5px}
+
 .sithari-character-flow-board{--flow-red:#ff3048;position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.78fr) minmax(0,1fr);gap:clamp(10px,1.3vw,20px);align-items:stretch;margin:18px 0 20px;padding:18px 0;overflow:hidden}
 .sithari-character-flow-lines{position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none;overflow:visible}
 .sithari-character-flow-lines path{fill:none;stroke:url(#sithariCharacterFlow);stroke-width:1.4;stroke-dasharray:7 9;animation:sithariFlowTravel 7s linear infinite}
@@ -1389,7 +1386,7 @@ body[data-page="dashboard"] .sanctuary-door-label b {color:#f06476!important}
 .knowledge-chamber-hint{position:relative;z-index:2;margin:18px 0 0;color:#a58b8f;text-align:center;font:700 8px/1.6 var(--font-display);letter-spacing:.08em}
 @media(max-width:760px){.knowledge-holocron-stage{height:360px;perspective:900px}.knowledge-cube-face{padding:49px 24px 16px}.knowledge-face-rune{width:36px;height:36px;flex-basis:36px;margin:10px auto 8px;font-size:20px}.knowledge-cube-face>strong{font-size:12px}.knowledge-face-copy{font-size:8px}.knowledge-holocron-controls{gap:10px}}
 @media(max-width:420px){.knowledge-holocron-stage{height:330px}.knowledge-cube-face{padding:45px 20px 14px}.knowledge-face-rune{width:32px;height:32px;flex-basis:32px;margin:9px auto 7px;font-size:18px}.knowledge-cube-face>strong{font-size:11px}.knowledge-face-copy{font-size:7px}.knowledge-face-cta{font-size:6px}}
-@media(prefers-reduced-motion:reduce){}
+
 
 
 /* KNOWLEDGE PAGE — four direct module buttons, no pyramid or rotating Holocron. */
