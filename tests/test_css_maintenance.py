@@ -53,6 +53,22 @@ class CssMaintenanceTests(unittest.TestCase):
         self.assertIn("animation: none !important", entrance)
         self.assertFalse((ROOT / "holocron-static.css").exists())
 
+    def test_sanctuary_modules_are_loaded_on_demand_in_dependency_order(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        adapter = (ROOT / "interface-adapter.js").read_text(encoding="utf-8")
+        modules = [
+            "acolyte.js", "disciple.js", "seigneur.js",
+            "seigneur-impact.js", "visionnaire.js", "runtime.js",
+        ]
+        for module in modules:
+            with self.subTest(module=module):
+                self.assertNotIn(f'src="modules/{module}?', html)
+                self.assertIn(f"modules/{module}?", adapter)
+        positions = [adapter.index(f"modules/{module}?") for module in modules]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn("for(const src of APP_SCRIPT_ASSETS) await loadScript(src)", adapter)
+        self.assertIn("async function showApp()", adapter)
+
     def test_visionnaire_logic_remains_separate_from_its_visual_styles(self):
         visionnaire_js = (ROOT / "modules" / "visionnaire.js").read_text(encoding="utf-8")
         visionnaire_css = (ROOT / "visionnaire.css").read_text(encoding="utf-8")

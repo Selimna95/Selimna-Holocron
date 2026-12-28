@@ -138,11 +138,13 @@ try {
   assert.equal(gacBridge.priorityHelper, "function");
 
 
-  // The large Sanctuaire styles are intentionally absent from the entry page.
-  const initialAppStyles = await page.evaluate(() =>
-    [...document.styleSheets].some(sheet => sheet.href?.includes("/app.css"))
-  );
-  assert.equal(initialAppStyles, false, "The large app stylesheet must not load before the user chooses the red Holocron.");
+  // The large Sanctuaire styles and feature modules are intentionally absent from the entry page.
+  const initialAppAssets = await page.evaluate(() => ({
+    appStyles: [...document.styleSheets].some(sheet => sheet.href?.includes("/app.css")),
+    featureScripts: [...document.scripts].some(script => /modules\/(?:acolyte|disciple|seigneur|seigneur-impact|visionnaire|runtime)\.js/.test(script.src)),
+  }));
+  assert.deepEqual(initialAppAssets, { appStyles: false, featureScripts: false },
+    "Sanctuaire styles and feature modules must not load before the user chooses the red Holocron.");
 
   // Reveal the choice surface as a successful profile sync would, then exercise the real red-Holocron handler.
   await page.evaluate(() => {
@@ -152,12 +154,16 @@ try {
   });
   await page.locator("#redHolocron").evaluate(button => button.click());
   await page.locator("#appShell").waitFor({ state: "visible" });
-  const appStylesLoaded = await page.evaluate(() => ({
+  const appAssetsLoaded = await page.evaluate(() => ({
     app: [...document.styleSheets].some(sheet => sheet.href?.includes("/app.css")),
     visionnaire: [...document.styleSheets].some(sheet => sheet.href?.includes("/visionnaire.css")),
+    scripts: [...document.scripts].map(script => script.src.split("/").pop().split("?")[0])
+      .filter(name => ["acolyte.js", "disciple.js", "seigneur.js", "seigneur-impact.js", "visionnaire.js", "runtime.js"].includes(name)),
   }));
-  assert.deepEqual(appStylesLoaded, { app: true, visionnaire: true },
-    "Sanctuaire and Visionnaire styles must load on demand when the red Holocron is opened.");
+  assert.deepEqual(appAssetsLoaded, {
+    app: true, visionnaire: true,
+    scripts: ["acolyte.js", "disciple.js", "seigneur.js", "seigneur-impact.js", "visionnaire.js", "runtime.js"],
+  }, "Sanctuaire styles and feature modules must load on demand in dependency order.");
   const stylesheetOrder = await page.evaluate(() =>
     [...document.querySelectorAll('link[rel="stylesheet"]')]
       .map(link => link.href.split("/").pop().split("?")[0])

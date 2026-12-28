@@ -9,7 +9,15 @@
     'app.css?v=4.1.4-defense-percent-diagnostics',
     'visionnaire.css?v=4.1.61-kyber-refresh'
   ];
-  let appStylesPromise=null;
+  const APP_SCRIPT_ASSETS=[
+    'modules/acolyte.js?v=3.4.9-weak-donor-recipient',
+    'modules/disciple.js?v=3.5.10-validated-gear-speed',
+    'modules/seigneur.js?v=3.9.20-exact-profile-speed',
+    'modules/seigneur-impact.js?v=1.0.2-partial-impact-status',
+    'modules/visionnaire.js?v=4.1.93-exact-speed-prefilter',
+    'modules/runtime.js?v=3.7.1-visionnaire-page'
+  ];
+  let appAssetsPromise=null;
   function loadStylesheet(href){
     const absolute=new URL(href,document.baseURI).href;
     const existing=Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(link=>link.href===absolute);
@@ -27,17 +35,30 @@
       }
     });
   }
-  function ensureAppStyles(){
-    if(!appStylesPromise){
-      appStylesPromise=APP_STYLE_ASSETS.reduce(
-        (chain,href)=>chain.then(()=>loadStylesheet(href)),
-        Promise.resolve()
-      ).catch(error=>{
-        appStylesPromise=null;
+  function loadScript(src){
+    const absolute=new URL(src,document.baseURI).href;
+    const existing=Array.from(document.scripts).find(script=>script.src===absolute);
+    if(existing?.dataset.loaded==='true') return Promise.resolve();
+    return new Promise((resolve,reject)=>{
+      const script=existing||document.createElement('script');
+      script.src=src;
+      script.async=false;
+      script.onload=()=>{script.dataset.loaded='true';resolve();};
+      script.onerror=()=>reject(new Error('Impossible de charger le module '+src));
+      if(!existing) document.body.appendChild(script);
+    });
+  }
+  function ensureAppAssets(){
+    if(!appAssetsPromise){
+      appAssetsPromise=(async()=>{
+        for(const href of APP_STYLE_ASSETS) await loadStylesheet(href);
+        for(const src of APP_SCRIPT_ASSETS) await loadScript(src);
+      })().catch(error=>{
+        appAssetsPromise=null;
         throw error;
       });
     }
-    return appStylesPromise;
+    return appAssetsPromise;
   }
 
   function el(id){ return document.getElementById(id); }
@@ -197,7 +218,7 @@
   }
 
   async function showApp(){
-    try{await ensureAppStyles();}
+    try{await ensureAppAssets();}
     catch(error){setGate('INTERFACE DU SANCTUAIRE INDISPONIBLE · '+error.message,'error');return;}
     const gate=el('holocronGate'), shell=el('appShell'), chambers=el('holocronChambers');
     if(shell) shell.hidden=false; if(chambers) chambers.hidden=true; if(gate) gate.hidden=true;
@@ -304,7 +325,7 @@
         if(typeof window.loadRemotePlayer==='function')window.loadRemotePlayer().then(ok=>{if(ok===false){if(el('holocronChambers'))el('holocronChambers').hidden=true;if(el('templeScene'))el('templeScene').hidden=false;sessionStorage.removeItem('holocronProfileLoaded');}renderDecision();}).catch(()=>{if(el('holocronChambers'))el('holocronChambers').hidden=true;if(el('templeScene'))el('templeScene').hidden=false;sessionStorage.removeItem('holocronProfileLoaded');});
       }
       if(sessionStorage.getItem('holocronSessionEstablished')==='1' && /^\d{9}$/.test(savedAlly)){
-        await ensureAppStyles();
+        await ensureAppAssets();
         const legacy=el('allyCode');if(legacy)legacy.value=savedAlly;if(el('gateAllyCode'))el('gateAllyCode').value=savedAlly;
         if(el('appShell'))el('appShell').hidden=false;if(el('holocronGate'))el('holocronGate').hidden=true;if(back)back.hidden=false;
         if(typeof window.loadRemotePlayer==='function')window.loadRemotePlayer().then(ok=>{if(ok===false){if(el('holocronGate'))el('holocronGate').hidden=false;if(el('templeScene'))el('templeScene').hidden=true;if(el('holocronChambers'))el('holocronChambers').hidden=false;if(el('appShell'))el('appShell').hidden=true;if(back)back.hidden=true;}renderDecision();}).catch(()=>{if(el('holocronGate'))el('holocronGate').hidden=false;if(el('templeScene'))el('templeScene').hidden=true;if(el('holocronChambers'))el('holocronChambers').hidden=false;if(el('appShell'))el('appShell').hidden=true;if(back)back.hidden=true;});
