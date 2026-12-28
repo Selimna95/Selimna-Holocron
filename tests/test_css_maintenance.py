@@ -40,13 +40,34 @@ class CssMaintenanceTests(unittest.TestCase):
         self.assertIn("'app.css?v=4.1.4-defense-percent-diagnostics'", adapter)
         self.assertIn("'visionnaire.css?v=4.1.61-kyber-refresh'", adapter)
         self.assertIn("'holocron-system.css?v=4.0.0-disciple-clarity'", adapter)
-        self.assertIn("'entrance.css?v=4.0.46-crawl-restart'", adapter)
+        self.assertIn("'entrance.css?v=4.0.47-crawl-lcp'", adapter)
         self.assertIn("function ensureChambersStyles()", adapter)
         self.assertIn("function ensureAppAssets()", adapter)
         self.assertIn("'modules/search-index.js?v=1.0.0-incremental-prefix-cache'", adapter)
         self.assertIn("'modules/faction-catalog.js?v=1.0.0-gamedata-factions'", adapter)
         self.assertIn("async function showApp()", adapter)
         self.assertNotIn("holocron-static.css", html)
+
+    def test_intro_crawl_does_not_hide_the_initial_portal_title(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        critical = html.split('<style id="portal-critical">', 1)[1].split("</style>", 1)[0]
+        brand_rule = next((line.split("{", 1)[1].rsplit("}", 1)[0]
+                           for line in critical.splitlines()
+                           if "#holocronGate .gate-brand strong{" in line), None)
+        crawl_rule = next((line.split("{", 1)[1].rsplit("}", 1)[0]
+                           for line in critical.splitlines()
+                           if "#holocronGate .temple-crawl-copy{" in line), None)
+        self.assertIsNotNone(brand_rule, "The portal title must remain in critical CSS.")
+        self.assertIsNotNone(crawl_rule, "The decorative crawl must remain in critical CSS.")
+        self.assertNotIn("animation", brand_rule)
+        self.assertNotIn("opacity:0", brand_rule)
+        self.assertNotIn("visibility:hidden", brand_rule)
+        self.assertIn("animation:templeCrawlDepth 1.4s cubic-bezier(.38,0,.68,.25) forwards", crawl_rule)
+        entrance = (ROOT / "entrance.css").read_text(encoding="utf-8")
+        self.assertIn("animation:templeCrawlDepth 1.4s cubic-bezier(.38,0,.68,.25) forwards", entrance)
+        self.assertIn("animation:templeCrawlDepth 1.4s cubic-bezier(.38,0,.68,.25) both!important", entrance)
+        self.assertNotIn("animation-duration:18s!important", entrance)
+        self.assertIn("@media(prefers-reduced-motion:reduce)", critical)
 
     def test_static_chamber_overrides_are_consolidated_after_entrance_rules(self):
         entrance = (ROOT / "entrance.css").read_text(encoding="utf-8")
