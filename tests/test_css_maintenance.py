@@ -32,13 +32,18 @@ def repeated_selector_extras(css: str) -> int:
 class CssMaintenanceTests(unittest.TestCase):
     def test_stylesheets_keep_the_intended_cascade_order(self):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
-        app = html.index('href="app.css?')
-        visionnaire = html.index('href="visionnaire.css?')
-        shared = html.index('href="holocron-system.css?')
-        entrance = html.index('href="entrance.css?')
+        adapter = (ROOT / "interface-adapter.js").read_text(encoding="utf-8")
+        initial_head = html.split("<noscript>", 1)[0]
+        shared = initial_head.index('href="holocron-system.css?')
+        entrance = initial_head.index('href="entrance.css?')
+        app = adapter.index("'app.css?")
+        visionnaire = adapter.index("'visionnaire.css?")
+        self.assertNotIn('href="app.css?', initial_head)
+        self.assertNotIn('href="visionnaire.css?', initial_head)
         self.assertLess(app, visionnaire)
-        self.assertLess(visionnaire, shared)
+        self.assertIn("document.head.insertBefore(link,systemStyles)", adapter)
         self.assertLess(shared, entrance)
+        self.assertIn("async function showApp()", adapter)
         self.assertNotIn("holocron-static.css", html)
 
     def test_static_chamber_overrides_are_consolidated_after_entrance_rules(self):
