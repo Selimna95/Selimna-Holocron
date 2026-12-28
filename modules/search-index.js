@@ -5,20 +5,19 @@
       .replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ')
       .trim().replace(/\s+/g,' ');
   }
-  function scoreSearchMatch(labelText,position,query){
+  function scoreSearchMatch(labelText,position,query,labelPosition,wordPosition){
     if(!query)return 0;
-    if(position<0)return null;
     if(labelText===query)return 1000;
     if(labelText.startsWith(query))return 850;
-    if(labelText.includes(' '+query))return 750;
-    const labelPosition=labelText.indexOf(query);
+    if(wordPosition>=0)return 750;
     if(labelPosition>=0)return 650-Math.min(labelPosition,100);
     return 300-Math.min(position,200);
   }
   function createSearchIndex(){
     let source=null,entries=[];
     const prefixCache=new Map(),cacheLimit=64;
-    let metrics={builds:0,evaluated:0,scored:0,cacheHits:0,incrementalQueries:0};
+    let metrics={builds:0,evaluated:0,scored:0,cacheHits:0,incrementalQueries:0,
+      incrementalPositionReuses:0,labelScans:0,reusedLabelScores:0};
     function setRecords(records,toText,toLabel){
       const next=Array.isArray(records)?records:[];
       if(source===next)return false;
@@ -57,14 +56,46 @@
       const candidateCount=parentResults?parentResults.length:entries.length;
       let evaluated=0,scored=0;
       for(let i=0;i<candidateCount;i++){
-        const entry=parentResults?entries[parentResults[i].index]:entries[i];
+        const parentResult=parentResults?parentResults[i]:null;
+        const entry=parentResult?entries[parentResult.index]:entries[i];
         if(!entry)continue;
         evaluated++;
-        const position=query?entry.text.indexOf(query):0;
+        const textStart=parentResult?Math.max(0,parentResult._textPosition):0;
+        const position=query?entry.text.indexOf(query,textStart):0;
         if(query&&position<0)continue;
-        const score=scoreSearchMatch(entry.label,position,query);
+
+        let labelPosition=-1,wordPosition=-1,score;
+        const canReuseLabelScore=Boolean(parentResult)&&
+          (parentResult.score===1000||
+           (parentResult._labelPosition<0&&parentResult._wordPosition<0));
+        if(query){
+          if(parentResult){
+            metrics.incrementalPositionReuses++;
+            if(canReuseLabelScore){
+              // A longer query cannot match a label that was either an exact
+              // match for its shorter prefix or had no prefix match at all.
+              metrics.reusedLabelScores++;
+            }else{
+              metrics.labelScans++;
+              const labelStart=parentResult._labelPosition>=0?parentResult._labelPosition:0;
+              labelPosition=entry.label.indexOf(query,labelStart);
+              wordPosition=parentResult._wordPosition>=0
+                ?entry.label.indexOf(' '+query,parentResult._wordPosition):-1;
+            }
+          }else{
+            metrics.labelScans++;
+            labelPosition=entry.label.indexOf(query);
+            wordPosition=entry.label.indexOf(' '+query);
+          }
+        }
+        score=canReuseLabelScore
+          ?300-Math.min(position,200)
+          :scoreSearchMatch(entry.label,position,query,labelPosition,wordPosition);
         scored++;
-        results.push({record:entry.record,index:entry.index,score:score??0});
+        results.push({
+          record:entry.record,index:entry.index,score:score??0,
+          _textPosition:position,_labelPosition:labelPosition,_wordPosition:wordPosition
+        });
       }
       metrics.evaluated+=evaluated;
       metrics.scored+=scored;
