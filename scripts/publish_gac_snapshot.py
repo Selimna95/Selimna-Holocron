@@ -137,21 +137,20 @@ def _wait_for_run(workflow: str, branch: str, sha: str, timeout: int = 3600) -> 
 
 def publish(kind: str, artifact_dir: Path, run_id: str) -> None:
     files = prepare_snapshot(kind, artifact_dir)
+    if not re.fullmatch(r"\d+", str(run_id)):
+        raise ValueError("Identifiant de workflow invalide.")
+    branch = f"automation/gac-{kind}-{run_id}"
+    _run(["git", "add", "--", *files])
     changed = subprocess.run(
-        ["git", "diff", "--quiet", "--", *files], cwd=ROOT, check=False
+        ["git", "diff", "--cached", "--quiet", "--", *files], cwd=ROOT, check=False
     ).returncode != 0
     if not changed:
         print(f"Snapshot {kind} inchangé ; aucune PR à créer.")
         return
 
-    if not re.fullmatch(r"\d+", str(run_id)):
-        raise ValueError("Identifiant de workflow invalide.")
-    branch = f"automation/gac-{kind}-{run_id}"
-    sha = _run(["git", "rev-parse", "HEAD"], capture=True)
     _run(["git", "config", "user.name", "github-actions[bot]"])
     _run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"])
     _run(["git", "checkout", "-b", branch])
-    _run(["git", "add", "--", *files])
     _run(["git", "commit", "-m", f"chore(gac): refresh {kind} snapshot"])
     sha = _run(["git", "rev-parse", "HEAD"], capture=True)
     _run(["git", "push", "origin", branch])
