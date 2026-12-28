@@ -238,8 +238,10 @@ async function runAttempt(browser, attempt) {
     const crinoloProfiles = profileMatch
       ? { applied: Number(profileMatch[1]), total: Number(profileMatch[2]) }
       : { applied: 0, total: 0 };
-    assert.ok(crinoloProfiles.applied >= 300,
-      "The realistic scenario must exercise Crinolo profile precomputation: " + JSON.stringify(crinoloProfiles));
+    assert.equal(crinoloProfiles.applied, units.length,
+      "Every fixture character must receive a Crinolo profile: " + JSON.stringify(crinoloProfiles));
+    assert.equal(crinoloProfiles.total, units.length,
+      "The Crinolo batch must cover the complete fixture roster: " + JSON.stringify(crinoloProfiles));
     const profilePrecomputeMs = await page.evaluate(() => {
       const entries = performance.getEntriesByName("holocron-crinolo-precompute");
       return entries.length ? Math.round(entries[entries.length - 1].duration) : null;
@@ -314,6 +316,36 @@ try {
     sanctuaryReady: median(runs.map(run => run.timingsMs.sanctuaryReady)),
     profilePrecompute: median(runs.map(run => run.timingsMs.profilePrecompute))
   };
+  const performanceBudget = {
+    limits: {
+      portalReadyMs: 350,
+      profileSyncMs: 700,
+      sanctuaryReadyMs: 450,
+      profilePrecomputeMs: 200,
+      medianMaxLongTaskMs: 300,
+      localTransferBytes: 450000,
+      localDecodedBytes: 1300000
+    },
+    observed: {
+      medianMaxLongTaskMs: median(runs.map(run => run.browserMetrics.maxLongTaskMs)),
+      medianLocalTransferBytes: median(runs.map(run => run.browserMetrics.localTransferBytes)),
+      medianLocalDecodedBytes: median(runs.map(run => run.browserMetrics.localDecodedBytes))
+    }
+  };
+  assert.ok(mediansMs.portalReady <= performanceBudget.limits.portalReadyMs,
+    "Portal readiness exceeded its performance budget: " + JSON.stringify(mediansMs));
+  assert.ok(mediansMs.profileSync <= performanceBudget.limits.profileSyncMs,
+    "Profile synchronization exceeded its performance budget: " + JSON.stringify(mediansMs));
+  assert.ok(mediansMs.sanctuaryReady <= performanceBudget.limits.sanctuaryReadyMs,
+    "Sanctuary readiness exceeded its performance budget: " + JSON.stringify(mediansMs));
+  assert.ok(mediansMs.profilePrecompute <= performanceBudget.limits.profilePrecomputeMs,
+    "Crinolo precomputation exceeded its performance budget: " + JSON.stringify(mediansMs));
+  assert.ok(performanceBudget.observed.medianMaxLongTaskMs <= performanceBudget.limits.medianMaxLongTaskMs,
+    "Median long-task duration exceeded its performance budget: " + JSON.stringify(performanceBudget));
+  assert.ok(performanceBudget.observed.medianLocalTransferBytes <= performanceBudget.limits.localTransferBytes,
+    "Local asset transfer exceeded its performance budget: " + JSON.stringify(performanceBudget));
+  assert.ok(performanceBudget.observed.medianLocalDecodedBytes <= performanceBudget.limits.localDecodedBytes,
+    "Decoded local assets exceeded their performance budget: " + JSON.stringify(performanceBudget));
   const report = {
     scenario: "334 real optimizer-profile identities + six equipped mods each -> real sync and Crinolo batch -> red Holocron",
     generatedAt: new Date().toISOString(),
@@ -326,9 +358,11 @@ try {
       crinoloProfileCoverage: runs.map(run => run.crinoloProfiles)
     },
     mediansMs,
+    performanceBudget,
     runs
   };
   await writeFile(output + "/post-login-baseline.json", JSON.stringify(report, null, 2) + "\n");
+  console.log("Post-login performance budgets passed:", JSON.stringify({ mediansMs, performanceBudget }, null, 2));
   console.log("Representative post-login performance baseline:", JSON.stringify(report, null, 2));
 } finally {
   await browser.close();
