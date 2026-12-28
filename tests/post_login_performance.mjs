@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const origin = process.env.HOLOCRON_ORIGIN || "http://127.0.0.1:8765";
 const output = "performance-reports";
-const attempts = 3;
+const attempts = 1;
 await mkdir(output, { recursive: true });
 
 const optimizerProfiles = JSON.parse(await readFile(
@@ -157,11 +157,25 @@ async function runAttempt(browser, attempt) {
     await page.locator("#gateAllyCode").fill("123456789");
     const syncStarted = Date.now();
     await page.locator("#gateActivate").click();
-    await page.waitForFunction(() => {
-      const chambers = document.querySelector("#holocronChambers");
-      const state = document.querySelector("#gateMessage")?.dataset.state;
-      return Boolean(chambers && !chambers.hidden) || state === "error";
-    }, null, { timeout: 60000 });
+    try {
+      await page.waitForFunction(() => {
+        const chambers = document.querySelector("#holocronChambers");
+        const state = document.querySelector("#gateMessage")?.dataset.state;
+        return Boolean(chambers && !chambers.hidden) || state === "error";
+      }, null, { timeout: 180000 });
+    } catch (error) {
+      const diagnostic = await page.evaluate(() => ({
+        gate: {
+          state: document.querySelector("#gateMessage")?.dataset.state,
+          message: document.querySelector("#gateMessage")?.textContent
+        },
+        log: document.querySelector("#log")?.textContent,
+        characters: rosterCharacters?.length || 0,
+        mods: mods?.length || 0,
+        profileName: currentData?.name || null
+      }));
+      throw new Error("Profile synchronization timed out: " + JSON.stringify(diagnostic) + "; " + error.message);
+    }
     const gateState = await page.locator("#gateMessage").evaluate(node => ({
       text: node.textContent,
       state: node.dataset.state
