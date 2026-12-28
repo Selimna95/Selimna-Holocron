@@ -40,7 +40,7 @@ class CssMaintenanceTests(unittest.TestCase):
         self.assertIn("'app.css?v=4.1.4-defense-percent-diagnostics'", adapter)
         self.assertIn("'visionnaire.css?v=4.1.61-kyber-refresh'", adapter)
         self.assertIn("'holocron-system.css?v=4.0.0-disciple-clarity'", adapter)
-        self.assertIn("'entrance.css?v=4.0.46-crawl-restart'", adapter)
+        self.assertIn("'entrance.css?v=4.0.47-crawl-lcp'", adapter)
         self.assertIn("function ensureChambersStyles()", adapter)
         self.assertIn("function ensureAppAssets()", adapter)
         self.assertIn("'modules/search-index.js?v=1.0.0-incremental-prefix-cache'", adapter)
