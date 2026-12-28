@@ -11,7 +11,7 @@ try {
   await writeFile(path.join(root, "modules", "build-identity.js"), "(function(){})()\n");
   await writeFile(path.join(root, "index.html"), [
     '<script src="modules/build-identity.js?v=old-build-id"></script>',
-    '<link rel="stylesheet" href="app.css?v=old-css">'
+    '<link rel="stylesheet" href="app.css?v=old-css">',
     '<script src="modules/core.js?v=old-core"></script>',
     '<a href="https://example.test/page?v=remote">external</a>'
   ].join("\n"));
