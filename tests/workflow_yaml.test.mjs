@@ -46,7 +46,7 @@ assert.ok(coverageJob.steps.some(step => step.run?.includes('build-optimizer-pro
 assert.ok(Object.values(quality.jobs || {}).some(job => job.steps?.some(step => step.run?.includes('tests/search_index.test.mjs'))), 'Incremental Codex search regression tests must run in CI');
 const browserSmoke = quality.jobs?.['browser-smoke'];
 assert.ok(browserSmoke?.steps?.some(step => step.run?.includes('tests/visual_snapshots.mjs')), 'Desktop/mobile visual snapshots must run in CI');
-assert.ok(browserSmoke?.steps?.some(step => step.uses === 'actions/upload-artifact@v4'), 'Visual snapshots must be retained as a CI artifact');
+assert.ok(browserSmoke?.steps?.some(step => step.uses === 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02'), 'Visual snapshots must be retained as a CI artifact');
 
 assert.ok(deployJob, 'A deploy job must exist');
 assert.match(deployJob.if, /conclusion\s*==\s*'success'/);
