@@ -20,7 +20,7 @@ Le test `tests/test_css_maintenance.py` conserve les plafonds mesurés dans le d
 | Feuille | Occurrences supplémentaires de sélecteurs répétées autorisées |
 |---|---:|
 | `app.css` | 596 |
-| `holocron-system.css` | 238 |
+| `holocron-system.css` | 239 |
 | `visionnaire.css` | 4 |
 
 Ces chiffres sont des garde-fous de maintenance, pas un nombre de bugs confirmés. Les répétitions à l’intérieur de media queries ou de keyframes peuvent être légitimes.
