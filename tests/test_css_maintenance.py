@@ -62,7 +62,7 @@ class CssMaintenanceTests(unittest.TestCase):
         self.assertNotIn("animation", brand_rule)
         self.assertNotIn("opacity:0", brand_rule)
         self.assertNotIn("visibility:hidden", brand_rule)
-        self.assertIn("animation:templeCrawlDepth 3.2s cubic-bezier(.38,0,.68,.25) 1s both", crawl_rule)
+        self.assertIn("animation:templeCrawlDepth 1.4s cubic-bezier(.38,0,.68,.25) forwards", crawl_rule)
         self.assertIn("@media(prefers-reduced-motion:reduce)", critical)
 
     def test_static_chamber_overrides_are_consolidated_after_entrance_rules(self):
