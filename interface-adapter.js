@@ -374,7 +374,7 @@
             try{
               observer=new PerformanceObserver(list=>{
                 const entries=list.getEntries();
-                if(entries.length){crawl.dataset.lcpAt=String(entries[0].startTime);startAfterPaint();}
+                if(entries.length)startAfterPaint();
               });
               observer.observe({type:'largest-contentful-paint',buffered:true});
               fallback=setTimeout(startAfterPaint,1800);
