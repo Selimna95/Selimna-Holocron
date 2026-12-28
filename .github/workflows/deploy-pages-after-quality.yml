@@ -1,6 +1,7 @@
 name: Deploy GitHub Pages after quality
 
 on:
+  workflow_dispatch:
   workflow_run:
     workflows: ["Quality checks"]
     types: [completed]
@@ -18,16 +19,35 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository) }}
     runs-on: ubuntu-latest
+    env:
+      SOURCE_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Verify the manually selected main commit passed quality
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ env.SOURCE_SHA }}
+        run: |
+          for attempt in $(seq 1 24); do
+            runs=$(gh run list --workflow quality.yml --branch main --limit 20 --json headSha,status,conclusion)
+            if printf '%s' "$runs" | jq -e --arg sha "$SOURCE_SHA" 'any(.[]; .headSha == $sha and .status == "completed" and .conclusion == "success")' >/dev/null; then
+              echo "The selected main commit passed Quality checks."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "No successful Quality checks run found for $SOURCE_SHA." >&2
+          exit 1
+
       - name: Checkout the exact commit that passed quality checks
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ env.SOURCE_SHA }}
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
@@ -53,7 +73,7 @@ jobs:
         run: sudo chown -R "$(id -u):$(id -g)" ./_site
 
       - name: Stamp all local assets with the tested source commit identity
-        run: node scripts/stamp-build-assets.mjs ./_site "${{ github.event.workflow_run.head_sha }}"
+        run: node scripts/stamp-build-assets.mjs ./_site "${{ env.SOURCE_SHA }}"
 
       - name: Upload the tested site artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
