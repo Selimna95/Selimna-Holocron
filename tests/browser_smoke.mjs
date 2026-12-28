@@ -50,6 +50,55 @@ try {
   await page.locator("#gateActivate").waitFor({ state: "visible" });
   assert.match(await page.title(), /Selimna’s Holocron/);
 
+  // The Ally Code form must be usable immediately; the cinematic crawl is decorative
+  // and must never hide or delay the primary action.
+  const gateFirstPaint = await page.evaluate(() => {
+    const form = document.querySelector("#holocronGate .gate-login");
+    const input = document.querySelector("#gateAllyCode");
+    const button = document.querySelector("#gateActivate");
+    const style = getComputedStyle(form);
+    return {
+      opacity: style.opacity,
+      animationName: style.animationName,
+      inputVisible: Boolean(input && input.getClientRects().length),
+      buttonVisible: Boolean(button && button.getClientRects().length),
+      zIndex: Number(style.zIndex),
+    };
+  });
+  assert.equal(gateFirstPaint.opacity, "1", "The login form must be visible on first paint.");
+  assert.equal(gateFirstPaint.animationName, "none", "The login form must not wait for the crawl animation.");
+  assert.equal(gateFirstPaint.inputVisible, true);
+  assert.equal(gateFirstPaint.buttonVisible, true);
+  assert.ok(gateFirstPaint.zIndex >= 4, "The login form must remain above the decorative crawl.");
+
+  await page.locator("#gateAllyCode").focus();
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "gateActivate",
+    "Keyboard users must reach the primary action directly after the Ally Code field.");
+
+  for (const width of [360, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const layout = await page.evaluate(() => {
+      const form = document.querySelector("#holocronGate .gate-login");
+      const rect = form.getBoundingClientRect();
+      return {
+        visible: getComputedStyle(form).opacity === "1",
+        left: rect.left,
+        right: rect.right,
+        width: rect.width,
+        viewport: document.documentElement.clientWidth,
+      };
+    });
+    assert.equal(layout.visible, true, "The login form must remain visible at " + width + "px.");
+    assert.ok(layout.left >= -1 && layout.right <= layout.viewport + 1,
+      "The login form must fit the viewport at " + width + "px: " + JSON.stringify(layout));
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const reducedMotion = await page.evaluate(() => getComputedStyle(document.querySelector(".temple-crawl-copy")).animationName);
+  assert.equal(reducedMotion, "none", "Reduced-motion preference must suppress the decorative crawl.");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
   const searchIndexContract = await page.evaluate(() => {
     const index = window.HolocronSearchIndex?.createSearchIndex?.();
     if (!index) return null;
