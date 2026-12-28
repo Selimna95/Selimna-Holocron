@@ -7,6 +7,25 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 const pageErrors = [];
 const failedLocalAssets = [];
 
+await page.addInitScript(() => {
+  window.__portalLcpEntries = [];
+  try {
+    const observer = new PerformanceObserver(list => {
+      for (const entry of list.getEntries()) {
+        const element = entry.element;
+        window.__portalLcpEntries.push({
+          startTime: entry.startTime,
+          tag: element?.tagName || "",
+          id: element?.id || "",
+          className: typeof element?.className === "string" ? element.className : "",
+          text: (element?.textContent || "").trim().slice(0, 60),
+        });
+      }
+    });
+    observer.observe({ type: "largest-contentful-paint", buffered: true });
+  } catch {}
+});
+
 page.on("pageerror", error => pageErrors.push(error.message));
 page.on("response", response => {
   const url = new URL(response.url());
@@ -70,6 +89,24 @@ try {
   assert.equal(gateFirstPaint.inputVisible, true);
   assert.equal(gateFirstPaint.buttonVisible, true);
   assert.ok(gateFirstPaint.zIndex >= 4, "The login form must remain above the decorative crawl.");
+
+  await page.waitForTimeout(5000);
+  const portalLcp = await page.evaluate(() => {
+    const entries = window.__portalLcpEntries || [];
+    const crawl = document.querySelector(".temple-crawl-copy");
+    const brand = document.querySelector(".gate-brand strong");
+    return {
+      latest: entries.at(-1) || null,
+      entries,
+      crawlDuration: crawl ? getComputedStyle(crawl).animationDuration : null,
+      crawlDelay: crawl ? getComputedStyle(crawl).animationDelay : null,
+      brandOpacity: brand ? getComputedStyle(brand).opacity : null,
+      brandVisibility: brand ? getComputedStyle(brand).visibility : null,
+    };
+  });
+  assert.ok(portalLcp.latest, "The browser must expose a Largest Contentful Paint entry.");
+  assert.ok(portalLcp.latest.startTime < 2500,
+    "The first-visit portal LCP must stay below 2.5 s: " + JSON.stringify(portalLcp));
 
   await page.locator("#gateAllyCode").focus();
   await page.keyboard.press("Tab");
