@@ -138,12 +138,22 @@ try {
   assert.equal(gacBridge.priorityHelper, "function");
 
 
-  // Exercise the real navigation handler without requiring an account login.
-  await page.evaluate(() => {
-    document.querySelector("#holocronGate").style.display = "none";
-    document.querySelector("#appShell").hidden = false;
-    showPage("dashboard");
-  });
+  // The large Sanctuaire styles are intentionally absent from the entry page.
+  const initialAppStyles = await page.evaluate(() =>
+    [...document.styleSheets].some(sheet => sheet.href?.includes("/app.css"))
+  );
+  assert.equal(initialAppStyles, false, "The large app stylesheet must not load before the user chooses the red Holocron.");
+
+  // Open the red Holocron through the real handler; it must load the deferred styles before showing the app.
+  await page.locator("#redHolocron").click();
+  await page.locator("#appShell").waitFor({ state: "visible" });
+  const appStylesLoaded = await page.evaluate(() => ({
+    app: [...document.styleSheets].some(sheet => sheet.href?.includes("/app.css")),
+    visionnaire: [...document.styleSheets].some(sheet => sheet.href?.includes("/visionnaire.css")),
+  }));
+  assert.deepEqual(appStylesLoaded, { app: true, visionnaire: true },
+    "Sanctuaire and Visionnaire styles must load on demand when the red Holocron is opened.");
+  await page.evaluate(() => showPage("dashboard"));
   await page.locator('aside.sidebar button.nav[data-page="help"]').click();
   assert.equal(await page.locator("body").getAttribute("data-page"), "help");
   assert.equal(await page.locator('aside.sidebar button.nav[data-page="help"]').getAttribute("aria-current"), "page");

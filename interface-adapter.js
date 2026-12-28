@@ -5,6 +5,34 @@
   'use strict';
 
   const DEFAULT_RELAY='https://swgoh-optimizer-relay.lorg75017.workers.dev';
+  const APP_STYLE_ASSETS=[
+    'app.css?v=4.1.4-defense-percent-diagnostics',
+    'visionnaire.css?v=4.1.61-kyber-refresh'
+  ];
+  let appStylesPromise=null;
+  function loadStylesheet(href){
+    const absolute=new URL(href,document.baseURI).href;
+    const existing=Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(link=>link.href===absolute);
+    if(existing?.sheet) return Promise.resolve();
+    return new Promise((resolve,reject)=>{
+      const link=existing||document.createElement('link');
+      link.rel='stylesheet';
+      link.href=href;
+      link.onload=()=>resolve();
+      link.onerror=()=>reject(new Error('Impossible de charger la feuille de style '+href));
+      if(!existing) document.head.appendChild(link);
+    });
+  }
+  function ensureAppStyles(){
+    if(!appStylesPromise){
+      appStylesPromise=Promise.all(APP_STYLE_ASSETS.map(loadStylesheet)).catch(error=>{
+        appStylesPromise=null;
+        throw error;
+      });
+    }
+    return appStylesPromise;
+  }
+
   function el(id){ return document.getElementById(id); }
   function text(id,v){ const n=el(id); if(n) n.textContent=String(v ?? ''); }
   let transitionInProgress=false;
@@ -161,7 +189,9 @@
     }
   }
 
-  function showApp(){
+  async function showApp(){
+    try{await ensureAppStyles();}
+    catch(error){setGate('INTERFACE DU SANCTUAIRE INDISPONIBLE · '+error.message,'error');return;}
     const gate=el('holocronGate'), shell=el('appShell'), chambers=el('holocronChambers');
     if(shell) shell.hidden=false; if(chambers) chambers.hidden=true; if(gate) gate.hidden=true;
     const back=el('returnToHolocrons'); if(back) back.hidden=false;
@@ -208,6 +238,8 @@
     if(relay) safeStorageSet('swgohRelayUrl',relay);
     const legacy=el('allyCode'); if(legacy) legacy.value=ally;
     setGate('IDENTIFICATION DU ROSTER · CHARGEMENT DES DONNÉES','loading');
+    // Précharger l'interface Sanctuaire pendant la synchronisation, sans la télécharger sur l'écran d'entrée.
+    void ensureAppStyles().catch(error=>console.warn(error));
     const btn=el('gateActivate'); if(btn) btn.disabled=true;
     if(typeof window.loadRemotePlayer!=='function'){
       setGate('MOTEUR DE SYNCHRONISATION INDISPONIBLE','error');
@@ -232,7 +264,7 @@
     }
   }
 
-  function init(){
+  async function init(){
     const gateBtn=el('gateActivate');if(gateBtn)gateBtn.addEventListener('click',startLegacyLoad);
     const code=el('gateAllyCode');if(code)code.addEventListener('keydown',e=>{if(e.key==='Enter')startLegacyLoad();});
     const relayInput=el('gateRelayUrl');if(relayInput)relayInput.value=safeStorageGet('swgohRelayUrl')||DEFAULT_RELAY;
@@ -267,6 +299,7 @@
         if(typeof window.loadRemotePlayer==='function')window.loadRemotePlayer().then(ok=>{if(ok===false){if(el('holocronChambers'))el('holocronChambers').hidden=true;if(el('templeScene'))el('templeScene').hidden=false;sessionStorage.removeItem('holocronProfileLoaded');}renderDecision();}).catch(()=>{if(el('holocronChambers'))el('holocronChambers').hidden=true;if(el('templeScene'))el('templeScene').hidden=false;sessionStorage.removeItem('holocronProfileLoaded');});
       }
       if(sessionStorage.getItem('holocronSessionEstablished')==='1' && /^\d{9}$/.test(savedAlly)){
+        await ensureAppStyles();
         const legacy=el('allyCode');if(legacy)legacy.value=savedAlly;if(el('gateAllyCode'))el('gateAllyCode').value=savedAlly;
         if(el('appShell'))el('appShell').hidden=false;if(el('holocronGate'))el('holocronGate').hidden=true;if(back)back.hidden=false;
         if(typeof window.loadRemotePlayer==='function')window.loadRemotePlayer().then(ok=>{if(ok===false){if(el('holocronGate'))el('holocronGate').hidden=false;if(el('templeScene'))el('templeScene').hidden=true;if(el('holocronChambers'))el('holocronChambers').hidden=false;if(el('appShell'))el('appShell').hidden=true;if(back)back.hidden=true;}renderDecision();}).catch(()=>{if(el('holocronGate'))el('holocronGate').hidden=false;if(el('templeScene'))el('templeScene').hidden=true;if(el('holocronChambers'))el('holocronChambers').hidden=false;if(el('appShell'))el('appShell').hidden=true;if(back)back.hidden=true;});

@@ -8,7 +8,7 @@
 .temple-gate .gate-brand span{font-size:9px;color:#b9b5a6;letter-spacing:.35em}.temple-gate .gate-brand strong{font-size:clamp(13px,1.25vw,18px);letter-spacing:.19em;color:#eee7d5}
 .temple-gate .gate-footer{bottom:clamp(12px,2.2vh,24px);font-size:9px;color:#999b8c}.temple-gate .gate-step{right:clamp(16px,3vw,48px);color:#a4a48d}
 .temple-crawl{position:absolute;inset:0;z-index:3;display:grid;place-items:center;perspective:480px;overflow:hidden;pointer-events:none}
-.temple-crawl-copy{position:absolute;top:43%;left:50%;width:min(690px,76vw);transform:translate(-50%,0) rotateX(24deg);transform-origin:50% 100%;text-align:center;color:#d7cba8;text-shadow:0 0 12px #000,0 0 22px rgba(201,169,106,.13);font:500 clamp(16px,2vw,25px)/1.9 Georgia,serif;letter-spacing:.08em;animation:templeCrawlDepth 10s cubic-bezier(.38,0,.68,.25) forwards}
+.temple-crawl-copy{position:absolute;top:43%;left:50%;width:min(690px,76vw);transform:translate(-50%,0) rotateX(24deg);transform-origin:50% 100%;text-align:center;color:#d7cba8;text-shadow:0 0 12px #000,0 0 22px rgba(201,169,106,.13);font:500 clamp(16px,2vw,25px)/1.9 Georgia,serif;letter-spacing:.08em;animation:templeCrawlDepth 3.2s cubic-bezier(.38,0,.68,.25) forwards}
 .temple-crawl-copy p{margin:0 0 1.3em}
 @keyframes templeCrawlDepth{0%{opacity:0;transform:translate(-50%,36vh) rotateX(24deg) scale(1.05)}8%{opacity:1}62%{opacity:.94}100%{opacity:0;transform:translate(-50%,-70vh) rotateX(24deg) scale(.07)}}
 .temple-gate.intro-seen .temple-crawl{display:none}
