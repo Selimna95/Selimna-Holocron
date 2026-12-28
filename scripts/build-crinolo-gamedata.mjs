@@ -12,10 +12,36 @@ import { pathToFileURL } from "node:url";
 export const GAMEDATA_COMMIT = "e96f00d4bcddb41d9bb93428a00ab7b4bb6fcdef";
 const RAW_BASE = `https://raw.githubusercontent.com/swgoh-utils/gamedata/${GAMEDATA_COMMIT}`;
 
-async function fetchResponse(file) {
-  const response = await fetch(`${RAW_BASE}/${file}`);
-  if (!response.ok) throw new Error(`Téléchargement SWGOH.GG gameData impossible (${file}): HTTP ${response.status}`);
-  return response;
+const RETRYABLE_HTTP_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
+const MAX_FETCH_ATTEMPTS = 4;
+const FETCH_RETRY_BASE_DELAY_MS = 1000;
+
+export async function fetchResponse(file, options = {}) {
+  const fetchImpl = options.fetchImpl || ((url) => fetch(url));
+  const sleep = options.sleep || ((ms) => new Promise(resolve => setTimeout(resolve, ms)));
+  const maxAttempts = options.maxAttempts ?? MAX_FETCH_ATTEMPTS;
+  const baseDelayMs = options.baseDelayMs ?? FETCH_RETRY_BASE_DELAY_MS;
+  const url = `${RAW_BASE}/${file}`;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    let response;
+    try {
+      response = await fetchImpl(url);
+    } catch (error) {
+      if (attempt === maxAttempts) {
+        throw new Error(`Téléchargement SWGOH.GG gameData impossible (${file}): ${error?.message || error}`, { cause: error });
+      }
+      await sleep(baseDelayMs * (2 ** (attempt - 1)));
+      continue;
+    }
+
+    if (response.ok) return response;
+    const failure = new Error(`Téléchargement SWGOH.GG gameData impossible (${file}): HTTP ${response.status}`);
+    if (!RETRYABLE_HTTP_STATUSES.has(response.status) || attempt === maxAttempts) throw failure;
+    await sleep(baseDelayMs * (2 ** (attempt - 1)));
+  }
+
+  throw new Error(`Téléchargement SWGOH.GG gameData impossible (${file}): nombre de tentatives épuisé.`);
 }
 
 function collectionRows(payload, name) {
