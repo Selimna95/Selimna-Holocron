@@ -27,6 +27,9 @@ jobs:
       - run: node tests/workflow_yaml.test.mjs
       - run: node --check scripts/build-crinolo-gamedata.mjs
       - run: node --check scripts/stamp-build-assets.mjs
+      - run: node --check modules/build-identity.js
+      - run: node --check tests/build_identity.test.mjs
+      - run: node tests/build_identity.test.mjs
       - run: node tests/build_asset_identity.test.mjs
       - run: node --check scripts/build-optimizer-profile-coverage.mjs
       - run: node --check tests/optimizer_profile_coverage.test.mjs
