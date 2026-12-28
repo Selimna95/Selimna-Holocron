@@ -1,0 +1,70 @@
+name: Lighthouse baseline
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout tested revision
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build pinned Crinolo game data
+        run: node scripts/build-crinolo-gamedata.mjs statCalcData/gameData.json
+
+      - name: Start local site
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/holocron-lighthouse-http.log 2>&1 &
+          echo $! > /tmp/holocron-lighthouse-http.pid
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:8765/ > /dev/null; then
+              echo "Holocron is ready for Lighthouse."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/holocron-lighthouse-http.log
+          exit 1
+
+      - name: Install Lighthouse CLI
+        run: npm install --no-save --no-package-lock lighthouse@12.8.2
+
+      - name: Audit portal performance and accessibility
+        run: |
+          mkdir -p lighthouse-reports
+          npx --no-install lighthouse http://127.0.0.1:8765/ \
+            --chrome-flags="--headless --no-sandbox" \
+            --only-categories=performance,accessibility,best-practices,seo \
+            --output=json --output-path=lighthouse-reports/portal.json
+
+      - name: Audit blue GAC council
+        run: |
+          npx --no-install lighthouse http://127.0.0.1:8765/blue-gac/index.html \
+            --chrome-flags="--headless --no-sandbox" \
+            --only-categories=performance,accessibility,best-practices,seo \
+            --output=json --output-path=lighthouse-reports/blue-gac.json
+
+      - name: Upload Lighthouse baseline reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: holocron-lighthouse-baseline
+          path: lighthouse-reports/
+          if-no-files-found: error
+          retention-days: 14
