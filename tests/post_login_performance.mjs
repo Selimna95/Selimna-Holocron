@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const origin = process.env.HOLOCRON_ORIGIN || "http://127.0.0.1:8765";
 const output = "performance-reports";
-const attempts = 1;
+const attempts = 3;
 await mkdir(output, { recursive: true });
 
 const optimizerProfiles = JSON.parse(await readFile(
