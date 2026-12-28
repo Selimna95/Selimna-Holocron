@@ -1,6 +1,6 @@
 import "./modules/mod-engine.js?v=0.3.34-crinolo-defense-components";
 import crinoloStatCalc from "./vendor/crinolo-stat-calc.mjs?v=1.0.0-crinolo-maintained";
-import { calculateCrinoloProfile } from "./modules/optimizer-progression.mjs?v=1.0.0-crinolo-dynamic";
+import { calculateCrinoloProfile } from "./modules/optimizer-progression.mjs?v=1.0.1-profile-base-id";
 import { loadCrinoloGameData } from "./modules/crinolo-game-data.mjs?v=1.0.0-required";
 
 const CRINOLO_GAME_DATA_URL = new URL("./statCalcData/gameData.json", import.meta.url).href;

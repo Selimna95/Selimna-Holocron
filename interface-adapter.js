@@ -10,7 +10,7 @@
     'modules/mod-engine.js?v=0.3.34-crinolo-defense-components',
     'modules/search-index.js?v=1.0.0-incremental-prefix-cache',
     'modules/faction-catalog.js?v=1.0.0-gamedata-factions',
-    'modules/core.js?v=4.2.49-profile-coverage'
+    'modules/core.js?v=4.2.50-background-crinolo'
   ];
   const CHAMBER_STYLE_ASSETS=[
     'holocron-system.css?v=4.0.0-disciple-clarity',
@@ -22,8 +22,8 @@
   ];
   const APP_SCRIPT_ASSETS=[
     'gac-usage.js?v=3.6.0-gac-freshness',
-    'modules/seigneur-gac.js?v=1.1.0-history-fallback',
-    'modules/acolyte.js?v=3.4.9-weak-donor-recipient',
+    'modules/seigneur-gac.js?v=1.2.0-indexed-priority',
+    'modules/acolyte.js?v=3.4.10-empty-donor-fastpath',
     'modules/disciple.js?v=3.5.10-validated-gear-speed',
     'modules/seigneur.js?v=3.9.20-exact-profile-speed',
     'modules/seigneur-impact.js?v=1.0.2-partial-impact-status',

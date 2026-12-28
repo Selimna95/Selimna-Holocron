@@ -694,15 +694,18 @@ function fillCharacters(names) {
   rosterCharacters = Array.isArray(names) ? names : [];
   const select=$('character'); select.innerHTML='';
   const priorityFor=c=>window.holocronGacPriorityForCharacter?.(c)||{known:false,uses:null};
+  // Resolve each GAC priority once. Sort comparators run O(n log n) times;
+  // recalculating the same season lookup inside them used to rescan the full GAC feed.
+  const priorities=new Map(rosterCharacters.map(character=>[character,priorityFor(character)]));
   const sorted=[...rosterCharacters].sort((a,b)=>{
-    const pa=priorityFor(a),pb=priorityFor(b);
+    const pa=priorities.get(a)||{known:false,uses:null},pb=priorities.get(b)||{known:false,uses:null};
     if(pa.known!==pb.known)return pa.known?-1:1;
     if(pa.known&&pb.known&&Number(pa.uses)!==Number(pb.uses))return Number(pb.uses)-Number(pa.uses);
     return String(a.name||a.baseId||'').localeCompare(String(b.name||b.baseId||''),'fr');
   });
   for(const c of sorted) {
     const name=c.name||c.character||c.baseId||'Inconnu';
-    const p=profileForCharacter(c),gac=priorityFor(c);
+    const p=profileForCharacter(c),gac=priorities.get(c)||{known:false,uses:null};
     const suffix=gac.known?` · ${gac.defenseOnly?'GAC défense':'GAC'} ${num(gac.uses)} combats`:'';
     const o=document.createElement('option'); o.value=name; o.dataset.baseId=c.baseId||c.base_id||'';
     o.dataset.gacUses=gac.known?String(gac.uses):'';
@@ -1027,21 +1030,30 @@ async function loadRemotePlayer(){
     renderGalacticPower();
     updateRosterCounts(chars,ships);renderGalacticPower();buildFactionMap();fillCharacters(chars);updateAccountSummary(title,fmt);if(typeof renderV18SpeedRecap==='function')renderV18SpeedRecap('v18DashboardSpeed');if(typeof renderModsAnalysis==='function')renderModsAnalysis();renderDataTable();if(typeof renderHolocronVerdict==='function')renderHolocronVerdict(holocronTopChangeCandidates().slice(0,10));if(typeof renderVisionnaire==='function')renderVisionnaire();
     currentData={allyCode,name:title,characters:chars,ships,mods,galacticPower:accountGalacticPower};
-    try {
-      const profileSummary = await precomputeCrinoloProfiles(chars);
-      log(`Profils Crinolo validés : ${profileSummary.applied}/${profileSummary.total} personnages.`);
-      if (profileSummary.mismatches) log(`${profileSummary.mismatches} profil(s) refusé(s) : métadonnées différentes du roster.`);
-      if (profileSummary.errors.length) {
-        const examples = profileSummary.errors.slice(0, 3).map(item => `${item.base_id || 'ID absent'} : ${item.error}`).join(' · ');
-        log(`${profileSummary.errors.length} personnage(s) sans profil Crinolo calculable. Aucun palier approximatif ne sera utilisé. ${examples}`);
-      }
-    } catch (profileError) {
-      log(`Pré-calcul Crinolo indisponible : ${profileError.message}. Les profils statiques restent soumis à la validation exacte.`);
-    }
     $('dataInfo').textContent=`Source: ${apiChars.length?'SWGOH.GG API JSON':'SWGOH.GG HTML'}${relay?' via Cloudflare Worker':''}${!apiMods.length?' · mods HTML secours':''}\nJoueur: ${title}\nAlly Code: ${fmt}\nPersonnages: ${chars.length}\nVaisseaux: ${ships.length}\nUnités totales: ${chars.length+ships.length}\nMods: ${mods.length}\nProfils Kyber disponibles dans cette version: ${Object.keys(profiles).length}\nFactions Crinolo: ${factionData?.source?.commit||'indisponible'}`;
     log(`TERMINÉ : ${chars.length} personnages, ${ships.length} vaisseaux, ${mods.length} mods exploitables.`);
     if(!mods.length)log('Aucun mod lisible : vérifier la disponibilité de l’API mods.');
-    if(typeof showPage==='function')showPage('dashboard');window.dispatchEvent(new CustomEvent('holocron:data-updated'));return true;
+    if(typeof showPage==='function')showPage('dashboard');
+    window.dispatchEvent(new CustomEvent('holocron:data-updated'));
+
+    // Le Sanctuaire devient utilisable sans attendre le calcul Crinolo de tout le roster.
+    // Les profils exacts sont appliqués en arrière-plan, puis les modules concernés sont rafraîchis.
+    const profileBatchStartedAt=performance.now();
+    log('Pré-calcul Crinolo lancé en arrière-plan ; le Sanctuaire reste disponible.');
+    precomputeCrinoloProfiles(chars).then(profileSummary=>{
+      if(chars!==rosterCharacters)return;
+      performance.measure('holocron-crinolo-precompute',{start:profileBatchStartedAt,end:performance.now()});
+      log(`Profils Crinolo validés : ${profileSummary.applied}/${profileSummary.total} personnages.`);
+      if(profileSummary.mismatches)log(`${profileSummary.mismatches} profil(s) refusé(s) : métadonnées différentes du roster.`);
+      if(profileSummary.errors.length){
+        const examples=profileSummary.errors.slice(0,3).map(item=>`${item.base_id||'ID absent'} : ${item.error}`).join(' · ');
+        log(`${profileSummary.errors.length} personnage(s) sans profil Crinolo calculable. Aucun palier approximatif ne sera utilisé. ${examples}`);
+      }
+    }).catch(profileError=>{
+      if(chars!==rosterCharacters)return;
+      log(`Pré-calcul Crinolo indisponible : ${profileError.message}. Les profils statiques restent soumis à la validation exacte.`);
+    });
+    return true;
   }catch(e){rosterCharacters=previousSnapshot.rosterCharacters;rosterShips=previousSnapshot.rosterShips;mods=previousSnapshot.mods;accountGalacticPower=previousSnapshot.accountGalacticPower;currentData=previousSnapshot.currentData;log(`Échec du chargement : ${e.message||e}`);log(currentData?'Le dernier profil entièrement validé est conservé à l’écran.':'Aucun profil n’a été remplacé : corrige la source puis relance la synchronisation.');return false;}
   finally{$('loadPlayer').disabled=false;$('loadPlayer').textContent='CHARGER MON PROFIL';}
 }
@@ -1254,7 +1266,7 @@ document.querySelectorAll('.data-tab').forEach(btn=>btn.addEventListener('click'
 
 function getOptimizerWorker() {
   if (optimizerWorker) return optimizerWorker;
-  optimizerWorker = new Worker('./optimizer-worker.mjs?v=3.6.3-profile-coverage', { type: 'module' });
+  optimizerWorker = new Worker('./optimizer-worker.mjs?v=3.6.4-profile-base-id', { type: 'module' });
   optimizerWorker.addEventListener('error', (event) => {
     log('Erreur du Worker Python : ' + (event.message || 'erreur inconnue'));
   });
@@ -1287,6 +1299,10 @@ function precomputeCrinoloProfiles(characters) {
         reject(new Error(data.error || 'Le calcul des profils Crinolo a échoué.'));
         return;
       }
+      if (list !== rosterCharacters) {
+        resolve({ applied: 0, total: list.length, mismatches: 0, errors: [] });
+        return;
+      }
       const byBaseId = new Map((data.profiles || []).map(profile => [
         String(profile?.base_id || '').toUpperCase(), profile
       ]));
@@ -1307,8 +1323,10 @@ function precomputeCrinoloProfiles(characters) {
           detail: { applied, total: list.length }
         }));
         window.dispatchEvent(new CustomEvent('holocron:data-updated'));
-        renderHolocronVerdict(holocronTopChangeCandidates().slice(0, 10));
-        renderVisionnaire();
+        if (typeof renderHolocronVerdict === 'function') {
+          renderHolocronVerdict(holocronTopChangeCandidates().slice(0, 10));
+        }
+        if (typeof renderVisionnaire === 'function') renderVisionnaire();
       }
       resolve({
         applied,

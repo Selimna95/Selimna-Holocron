@@ -87,6 +87,9 @@ function holocronTopChangeCandidates(){
     unit.weaknessScore=donorWeakness(unit);
     unit.isWeakDonor=eligibleDonorKeys.has(characterKey(unit.c));
   }
+  // Aucun échange n'est possible sans donneur et cible. Éviter alors le
+  // parcours quadratique des mods sur les rosters homogènes (ex. tous moyens).
+  if(!donorPool.length || units.every(unit=>unit.isWeakDonor))return [];
   const modIdentity=mod=>String(mod?._index??mod?.id??[mod?.slot,mod?.set_name,mod?.primary_stat,mod?.level].join('|'));
   // Vérification stricte de l'équipement à partir des champs de propriétaire
   // présents dans la donnée du mod. Une simple correspondance par slot/set,

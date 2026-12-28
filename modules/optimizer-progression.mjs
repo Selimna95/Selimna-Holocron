@@ -170,6 +170,7 @@ export function calculateCrinoloProfile(source, calculator, gameData) {
     }
     return {
       profile: {
+        base_id: unit.defId,
         ...metadata,
         base_stats: baseStats,
         stat_components: {

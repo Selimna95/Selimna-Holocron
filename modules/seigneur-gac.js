@@ -68,58 +68,126 @@
     };
   }
 
+  let priorityIndexData = null;
+  let priorityIndexSeasons = null;
+  let priorityIndexCurrentSeasons = null;
+  let priorityIndex = null;
+  let priorityResultCache = new WeakMap();
+
+  function clearPriorityCache(){
+    priorityIndexData=null;
+    priorityIndexSeasons=null;
+    priorityIndexCurrentSeasons=null;
+    priorityIndex=null;
+    priorityResultCache=new WeakMap();
+  }
+  if(typeof window.addEventListener==='function'){
+    window.addEventListener('holocron:gac-usage-ready',clearPriorityCache);
+  }
+
+  function getPriorityIndex(data){
+    const seasons=Array.isArray(data?.seasons)?data.seasons:[];
+    if(priorityIndex&&priorityIndexData===data&&priorityIndexSeasons===seasons&&
+       priorityIndexCurrentSeasons===data.currentSeasons)return priorityIndex;
+
+    const indexedSeasons=seasons.map(season=>{
+      const byAlias=new Map(),byName=new Map();
+      const records=season?.characters||{};
+      const formatPresent={'5v5':false,'3v3':false};
+      let order=0;
+      for(const [name,record] of Object.entries(records)){
+        const rowOrder=order++;
+        const nameKey=keyOf(name);
+        if(nameKey&&!byName.has(nameKey))byName.set(nameKey,{record,order:rowOrder});
+        const recordAlias=record?.baseId||record?.base_id||record?.name;
+        for(const rawAlias of [name,recordAlias]){
+          const alias=keyOf(rawAlias);
+          if(alias&&!byAlias.has(alias))byAlias.set(alias,{record,order:rowOrder});
+        }
+        for(const format of ['5v5','3v3']){
+          if(Number(record?.byFormat?.[format])>0)formatPresent[format]=true;
+        }
+      }
+      for(const coverage of Array.isArray(season?.coverage)?season.coverage:[]){
+        if(coverage?.format==='5v5'||coverage?.format==='3v3')formatPresent[coverage.format]=true;
+      }
+      return {season:Number(season?.season),byAlias,byName,formatPresent};
+    });
+
+    const latestByFormat={},orderedByFormat={};
+    for(const format of ['5v5','3v3']){
+      const eligible=indexedSeasons.filter(entry=>entry.formatPresent[format])
+        .map(entry=>entry.season).filter(Boolean);
+      const ceiling=Number(data.currentSeasons?.[format])||Math.max(0,...eligible);
+      latestByFormat[format]=ceiling;
+      orderedByFormat[format]=indexedSeasons.filter(entry=>entry.season<=ceiling)
+        .sort((a,b)=>b.season-a.season);
+    }
+    priorityIndex={seasons:indexedSeasons,latestByFormat,orderedByFormat};
+    priorityIndexData=data;
+    priorityIndexSeasons=seasons;
+    priorityIndexCurrentSeasons=data.currentSeasons;
+    priorityResultCache=new WeakMap();
+    return priorityIndex;
+  }
+
+  function firstIndexedRecord(index,aliases){
+    let best=null;
+    for(const alias of aliases){
+      const candidate=index.get(alias);
+      if(candidate&&(!best||candidate.order<best.order))best=candidate;
+    }
+    return best?.record||null;
+  }
+
   function priorityForCharacter(character){
-    const data=usageData(), seasons=Array.isArray(data.seasons)?data.seasons:[];
-    if(!seasons.length) return {known:false,uses:null,sourceStatus:'unavailable',label:'GAC non documenté'};
+    const data=usageData(),seasons=Array.isArray(data.seasons)?data.seasons:[];
+    if(!seasons.length)return {known:false,uses:null,sourceStatus:'unavailable',label:'GAC non documenté'};
     const aliases=[character?.baseId,character?.base_id,character?.characterId,character?.character_id,
       character?.id,character?.name,character?.character].map(keyOf).filter(Boolean);
-    const formats=['5v5','3v3'];
-    const latestByFormat={};
-    for(const format of formats){
-      const eligible=seasons.filter(s=>{
-        const hasFormat=(s?.coverage||[]).some(c=>c?.format===format) ||
-          Object.values(s?.characters||{}).some(r=>Number(r?.byFormat?.[format])>0);
-        return hasFormat;
-      }).map(s=>Number(s.season)).filter(Boolean);
-      latestByFormat[format]=Number(data.currentSeasons?.[format]) || Math.max(0,...eligible);
+    const signature=aliases.join('|');
+    if(character&&typeof character==='object'){
+      const cached=priorityResultCache.get(character);
+      if(cached?.data===data&&cached.signature===signature)return cached.result;
     }
+    const index=getPriorityIndex(data);
     let uses=0,observedFormats=0;
     const evidence=[];
-    for(const format of formats){
-      const ceiling=latestByFormat[format];
-      if(!ceiling) continue;
-      const ordered=seasons.filter(s=>Number(s.season)<=ceiling)
-        .sort((a,b)=>Number(b.season)-Number(a.season));
+    for(const format of ['5v5','3v3']){
+      if(!index.latestByFormat[format])continue;
       let found=null;
-      for(const season of ordered){
-        const entry=Object.entries(season?.characters||{}).find(([name,record]) =>
-          aliases.includes(keyOf(name)) || aliases.some(alias=>alias===keyOf(record?.baseId||record?.base_id||record?.name))
-        );
-        if(!entry) continue;
-        const record=entry[1]||{};
+      for(const season of index.orderedByFormat[format]){
+        const record=firstIndexedRecord(season.byAlias,aliases);
+        if(!record)continue;
         const count=Number(record.byFormat?.[format]);
-        if(Number.isFinite(count)&&count>0){found={count,season:Number(season.season)};break;}
+        if(Number.isFinite(count)&&count>0){found={count,season:season.season};break;}
       }
       if(found){
-        uses+=found.count; observedFormats++;
+        uses+=found.count;observedFormats++;
         evidence.push(format+' S'+found.season);
       }
     }
+    let result;
     // Legacy usage snapshots may contain only one season and no byFormat map.
-    if(!observedFormats && seasons.length===1){
-      const match=Object.entries(seasons[0]?.characters||{}).find(([name])=>aliases.includes(keyOf(name)));
-      const count=Number(match?.[1]?.uses);
+    if(!observedFormats&&seasons.length===1){
+      const record=firstIndexedRecord(index.seasons[0]?.byName||new Map(),aliases);
+      const count=Number(record?.uses);
       if(Number.isFinite(count)&&count>0){
-        return {known:true,uses:count,sourceStatus:data.sourceStatus||'observed',
+        result={known:true,uses:count,sourceStatus:data.sourceStatus||'observed',
           evidence:['S'+seasons[0].season],label:'GAC observé · '+count.toLocaleString('fr-FR')};
       }
     }
-    if(!observedFormats) return {known:false,uses:null,sourceStatus:data.sourceStatus||'partial',label:'Aucune observation GAC'};
-    const defenseOnly=data.evidenceType==='defense-composition' || data.source==='SWGOH.GG GAC defense catalog';
-    return {
-      known:true,uses,sourceStatus:data.sourceStatus||'observed',evidence,
-      defenseOnly,label:(defenseOnly?'Défense · ':'GAC · ')+uses.toLocaleString('fr-FR')+' combats'
-    };
+    if(!result&&!observedFormats){
+      result={known:false,uses:null,sourceStatus:data.sourceStatus||'partial',label:'Aucune observation GAC'};
+    }else if(!result){
+      const defenseOnly=data.evidenceType==='defense-composition'||data.source==='SWGOH.GG GAC defense catalog';
+      result={
+        known:true,uses,sourceStatus:data.sourceStatus||'observed',evidence,
+        defenseOnly,label:(defenseOnly?'Défense · ':'GAC · ')+uses.toLocaleString('fr-FR')+' combats'
+      };
+    }
+    if(character&&typeof character==='object')priorityResultCache.set(character,{data,signature,result});
+    return result;
   }
 
   window.holocronBuildDefenseGacUsage=buildDefenseUsage;
