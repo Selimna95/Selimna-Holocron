@@ -26,10 +26,12 @@ class AssetIntegrityTests(unittest.TestCase):
             )
             refs.extend((prefix, ref) for ref in styles + scripts)
 
+        def canonical_local_ref(prefix, ref):
+            parsed = urlsplit(urljoin("https://holocron.invalid/" + prefix, ref))
+            return parsed.path.lstrip("/") + (("?" + parsed.query) if parsed.query else "")
+
         local_refs = sorted({
-            urlsplit(urljoin("https://holocron.invalid/" + prefix, ref)).path.lstrip("/")
-            + (("?" + urlsplit(urljoin("https://holocron.invalid/" + prefix, ref)).query)
-               if urlsplit(urljoin("https://holocron.invalid/" + prefix, ref)).query else "")
+            canonical_local_ref(prefix, ref)
             for prefix, ref in refs
             if "://" not in ref and not ref.startswith("data:")
         })
