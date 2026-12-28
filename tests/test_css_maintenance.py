@@ -64,7 +64,7 @@ class CssMaintenanceTests(unittest.TestCase):
         self.assertNotIn("visibility:hidden", brand_rule)
         self.assertIn("animation:templeCrawlDepth 3.2s cubic-bezier(.38,0,.68,.25) forwards", crawl_rule)
         entrance = (ROOT / "entrance.css").read_text(encoding="utf-8")
-        self.assertIn("animation:templeCrawlDepth 1.4s cubic-bezier(.38,0,.68,.25) forwards", entrance)
+        self.assertIn("animation:templeCrawlDepth 3.2s cubic-bezier(.38,0,.68,.25) forwards", entrance)
         self.assertIn("animation:templeCrawlDepth 18s linear both!important", entrance)
         self.assertIn("animation-duration:18s!important", entrance)
         self.assertIn("@media(prefers-reduced-motion:reduce)", critical)
