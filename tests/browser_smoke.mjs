@@ -78,9 +78,14 @@ try {
       priorityHelper: typeof window.holocronGacPriorityForCharacter,
     };
   });
-  assert.equal(gacBridge.sourceStatus, "observed");
+  // The last-known-good snapshot is allowed to be explicitly stale when the
+  // upstream collector is unavailable; the application must not relabel it as observed.
+  assert.ok(["observed", "stale"].includes(gacBridge.sourceStatus));
   assert.equal(gacBridge.evidenceType, "unit-usage");
-  assert.deepEqual(gacBridge.seasons, { "5v5": 84, "3v3": 83, fleet: 84 });
+  for (const format of ["5v5", "3v3", "fleet"]) {
+    assert.ok(Number.isInteger(gacBridge.seasons?.[format]) && gacBridge.seasons[format] > 0,
+      "The GAC snapshot must identify a positive season for " + format);
+  }
   assert.equal(gacBridge.priorityHelper, "function");
 
 

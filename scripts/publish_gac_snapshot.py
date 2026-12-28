@@ -163,10 +163,20 @@ def publish(kind: str, artifact_dir: Path, run_id: str) -> None:
         "- Seuls les fichiers de données GAC autorisés sont modifiés.\n"
         "- Les contrôles requis sont exécutés avant fusion."
     )
-    pr_url = _run([
-        "gh", "pr", "create", "--base", "main", "--head", branch,
-        "--title", config["title"], "--body", body,
-    ], capture=True)
+    try:
+        pr_url = _run([
+            "gh", "pr", "create", "--base", "main", "--head", branch,
+            "--title", config["title"], "--body", body,
+        ], capture=True)
+    except RuntimeError as exc:
+        if "not permitted to create or approve pull requests" in str(exc):
+            raise RuntimeError(
+                "GitHub Actions n'est pas autorisé à créer des PR dans ce dépôt. "
+                "Activez Settings > Actions > General > Workflow permissions > "
+                "'Allow GitHub Actions to create and approve pull requests'. "
+                "Le ruleset de main reste actif : la fusion continuera d'exiger une PR et les contrôles requis."
+            ) from exc
+        raise
     match = re.search(r"/pull/(\d+)", pr_url)
     if not match:
         raise RuntimeError(f"URL de Pull Request illisible : {pr_url}")
