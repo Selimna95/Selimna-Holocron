@@ -1,6 +1,7 @@
 
 (function(){
 'use strict';
+var buildAssetUrl=window.HolocronBuildIdentity&&typeof window.HolocronBuildIdentity.assetUrl==='function'?window.HolocronBuildIdentity.assetUrl:function(url){return url;};
 var state={mode:'',tier:'',strategy:'Défensive',access:''};
 var views={mode:document.getElementById('modeView'),tier:document.getElementById('tierView'),access:document.getElementById('accessView'),padawan:document.getElementById('padawanView'),master:document.getElementById('masterView')};
 var order=['mode','tier','access'];
@@ -30,7 +31,8 @@ var catalogMeta=null;
 var catalogReady=false;
 var catalogError='';
 function loadCatalog(){
- var catalogUrl=location.hostname==='selimna95.github.io'?'https://raw.githubusercontent.com/Selimna95/Selimna-Holocron/main/blue-gac/gac-catalog.json?v=4.1.3':'gac-catalog.json?v=4.1.3';
+ var catalogSource=location.hostname==='selimna95.github.io'?'https://raw.githubusercontent.com/Selimna95/Selimna-Holocron/main/blue-gac/gac-catalog.json':'gac-catalog.json';
+ var catalogUrl=buildAssetUrl(catalogSource);
  return fetch(catalogUrl,{cache:'no-store'}).then(function(response){
   if(!response.ok)throw new Error('HTTP '+response.status);
   return response.json();
