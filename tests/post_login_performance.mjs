@@ -11,21 +11,35 @@ const optimizerProfiles = JSON.parse(await readFile(
   new URL("../python/optimizer_profiles.json", import.meta.url),
   "utf8"
 ));
+const gameData = JSON.parse(await readFile(
+  new URL("../statCalcData/gameData.json", import.meta.url),
+  "utf8"
+));
 const profileRows = Object.values(optimizerProfiles).filter(profile =>
   profile && profile.base_id && profile.name && Number(profile.level) > 0
 );
 assert.ok(profileRows.length >= 300,
   "The performance fixture must use at least 300 real character identities.");
 
-const units = profileRows.map(profile => ({
-  base_id: profile.base_id,
-  name: profile.name,
-  level: profile.level,
-  rarity: profile.rarity,
-  gear_level: profile.gear_level,
-  relic_tier: profile.relic_tier,
-  combat_type: 1
-}));
+const units = profileRows.map(profile => {
+  const gearPieces = gameData.unitData?.[profile.base_id]?.gearLvl?.[profile.gear_level]?.gear;
+  assert.ok(Array.isArray(gearPieces) && gearPieces.length === 6,
+    "The Crinolo fixture must resolve six gear slots for " + profile.base_id);
+  return {
+    base_id: profile.base_id,
+    name: profile.name,
+    level: profile.level,
+    rarity: profile.rarity,
+    gear_level: profile.gear_level,
+    relic_tier: profile.relic_tier,
+    combat_type: 1,
+    gear: gearPieces.map((base_id, index) => ({
+      slot: index + 1,
+      base_id,
+      is_obtained: true
+    }))
+  };
+});
 const slotDefinitions = [
   { slot: 2, primary: "Offense", value: 5 },
   { slot: 3, primary: "Speed", value: 30 },
