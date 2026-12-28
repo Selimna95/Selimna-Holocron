@@ -341,7 +341,7 @@
     const relayInput=el('gateRelayUrl');if(relayInput)relayInput.value=safeStorageGet('swgohRelayUrl')||DEFAULT_RELAY;
     const red=el('redHolocron');if(red)red.addEventListener('click',event=>{event.preventDefault();launchEnergyStorm('red',showApp);});
     const back=el('returnToHolocrons');if(back)back.addEventListener('click',showChambers);
-    window.addEventListener('holocron:data-updated',renderDecision);
+    window.addEventListener('holocron:data-updated',()=>{if(!el('appShell')?.hidden)renderDecision();});
     window.addEventListener('storage',event=>{if(event.key==='swgohRelayUrl'&&relayInput)relayInput.value=event.newValue||DEFAULT_RELAY;});
     try{
       const introPlayed=sessionStorage.getItem('holocronIntroPlayedV2')==='1';
@@ -368,7 +368,7 @@
         if(el('holocronGate'))el('holocronGate').hidden=false;
         if(el('templeScene'))el('templeScene').hidden=true;
         if(el('holocronChambers'))el('holocronChambers').hidden=false;
-        if(typeof window.loadRemotePlayer==='function')window.loadRemotePlayer().then(ok=>{if(ok===false){if(el('holocronChambers'))el('holocronChambers').hidden=true;if(el('templeScene'))el('templeScene').hidden=false;sessionStorage.removeItem('holocronProfileLoaded');}renderDecision();}).catch(()=>{if(el('holocronChambers'))el('holocronChambers').hidden=true;if(el('templeScene'))el('templeScene').hidden=false;sessionStorage.removeItem('holocronProfileLoaded');});
+        if(typeof window.loadRemotePlayer==='function')window.loadRemotePlayer().then(ok=>{if(ok===false){if(el('holocronChambers'))el('holocronChambers').hidden=true;if(el('templeScene'))el('templeScene').hidden=false;sessionStorage.removeItem('holocronProfileLoaded');}}).catch(()=>{if(el('holocronChambers'))el('holocronChambers').hidden=true;if(el('templeScene'))el('templeScene').hidden=false;sessionStorage.removeItem('holocronProfileLoaded');});
       }
       if(sessionStorage.getItem('holocronSessionEstablished')==='1' && /^\d{9}$/.test(savedAlly)){
         await ensureAppAssets();
@@ -377,7 +377,6 @@
         if(typeof window.loadRemotePlayer==='function')window.loadRemotePlayer().then(ok=>{if(ok===false){if(el('holocronGate'))el('holocronGate').hidden=false;if(el('templeScene'))el('templeScene').hidden=true;if(el('holocronChambers'))el('holocronChambers').hidden=false;if(el('appShell'))el('appShell').hidden=true;if(back)back.hidden=true;}renderDecision();}).catch(()=>{if(el('holocronGate'))el('holocronGate').hidden=false;if(el('templeScene'))el('templeScene').hidden=true;if(el('holocronChambers'))el('holocronChambers').hidden=false;if(el('appShell'))el('appShell').hidden=true;if(back)back.hidden=true;});
       }
     }catch(_){}
-    renderDecision();
   }
 
   window.addEventListener('DOMContentLoaded',init);
