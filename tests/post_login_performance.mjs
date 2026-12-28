@@ -215,9 +215,8 @@ async function runAttempt(browser, attempt) {
     const sanctuaryReadyMs = Date.now() - sanctuaryStarted;
 
     await page.waitForFunction(() =>
-      /Profils Crinolo validés\\s*:\\s*\\d+\\s*\\/\\s*\\d+/i.test(
-        document.querySelector("#log")?.textContent || ""
-      ), null, { timeout: 180000 });
+      (document.querySelector("#log")?.textContent || "").includes("Profils Crinolo validés :"),
+      null, { timeout: 180000 });
     const profilePrecomputeMs = await page.evaluate(() => {
       const entries = performance.getEntriesByName("holocron-crinolo-precompute");
       return entries.length ? Math.round(entries[entries.length - 1].duration) : null;
