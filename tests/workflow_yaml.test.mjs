@@ -90,6 +90,9 @@ for (const name of ['refresh-gac-catalog.yml', 'refresh-gac-official.yml', 'refr
   assert.equal(collection.if, "github.ref == 'refs/heads/main'", name + ' collection must refuse non-main refs');
   assert.equal(publication.if, "github.ref == 'refs/heads/main'", name + ' publication must refuse non-main refs');
   assert.ok(publication.needs, name + ' publication must wait for collection');
+  assert.equal(publication.permissions?.['pull-requests'], 'write', name + ' publication must open a PR instead of pushing main');
+  assert.equal(publication.permissions?.actions, 'write', name + ' publication must dispatch protected checks');
+  assert.ok(publication.steps.some(step => step.run?.includes('publish_gac_snapshot.py')), name + ' publication must use the shared validated PR publisher');
   assert.ok(collection.steps.some(step => step.uses?.startsWith('actions/upload-artifact@')), name + ' collection must upload generated data');
   assert.ok(publication.steps.some(step => step.uses?.startsWith('actions/download-artifact@')), name + ' publication must download generated data');
   const collectionCheckout = collection.steps.find(step => step.uses?.startsWith('actions/checkout@'));
