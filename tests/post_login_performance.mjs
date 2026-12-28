@@ -18,7 +18,7 @@ const relayRequests = [];
 page.on("pageerror", error => pageErrors.push(error.message));
 page.on("response", response => {
   const url = new URL(response.url());
-  if (url.origin === new URL(origin).origin && /\\.(?:css|js)$/.test(url.pathname) && response.status() >= 400) {
+  if (url.origin === new URL(origin).origin && /\.(?:css|js)$/.test(url.pathname) && response.status() >= 400) {
     failedLocalAssets.push({ path: url.pathname, status: response.status() });
   }
   if (url.hostname === "swgoh-optimizer-relay.lorg75017.workers.dev") {
@@ -130,7 +130,7 @@ try {
   const browserMetrics = await page.evaluate(() => {
     const resources = performance.getEntriesByType("resource");
     const relevant = resources.filter(entry =>
-      /\\.(?:css|js)(?:\\?|$)/i.test(entry.name) &&
+      /\.(?:css|js)(?:\?|$)/i.test(entry.name) &&
       (entry.name.startsWith(location.origin) || entry.name.includes("pyodide"))
     );
     const local = relevant.filter(entry => entry.name.startsWith(location.origin));
