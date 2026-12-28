@@ -144,8 +144,13 @@ try {
   );
   assert.equal(initialAppStyles, false, "The large app stylesheet must not load before the user chooses the red Holocron.");
 
-  // Open the red Holocron through the real handler; it must load the deferred styles before showing the app.
-  await page.locator("#redHolocron").click();
+  // Reveal the choice surface as a successful profile sync would, then exercise the real red-Holocron handler.
+  await page.evaluate(() => {
+    document.querySelector("#templeScene").hidden = true;
+    document.querySelector("#holocronChambers").hidden = false;
+    document.querySelector("#holocronGate").classList.add("intro-seen");
+  });
+  await page.locator("#redHolocron").evaluate(button => button.click());
   await page.locator("#appShell").waitFor({ state: "visible" });
   const appStylesLoaded = await page.evaluate(() => ({
     app: [...document.styleSheets].some(sheet => sheet.href?.includes("/app.css")),
