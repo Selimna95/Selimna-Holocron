@@ -14,7 +14,7 @@
   ];
   const CHAMBER_STYLE_ASSETS=[
     'holocron-system.css?v=4.0.0-disciple-clarity',
-    'entrance.css?v=4.0.47-crawl-lcp'
+    'entrance.css?v=4.0.48-cinematic-restore'
   ];
   const APP_STYLE_ASSETS=[
     'app.css?v=4.1.4-defense-percent-diagnostics',
