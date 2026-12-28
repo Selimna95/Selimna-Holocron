@@ -58,8 +58,10 @@ code{font-family:ui-monospace,monospace}
 </div></div>
 </section>
 <p class="muted">Aucun identifiant de compte n'est demandé. Les données absentes restent inconnues et ne sont jamais transformées en zéro.</p>
+<script src="../modules/build-identity.js?v=1.0.0-build-identity"></script>
 <script>
-const code='javascript:(()=>{if(!/^(www\\.)?swgoh\\.gg$/i.test(location.hostname)){alert("Ouvre d’abord SWGOH.GG.");return;}const s=document.createElement("script");s.src="https://selimna95.github.io/Selimna-Holocron/tools/gac-collector.js?v=1.2.0";s.onload=()=>console.info("Holocron GAC collector loaded");s.onerror=()=>alert("Impossible de charger le collecteur Holocron.");document.head.appendChild(s);})()';
+const collectorUrl=window.HolocronBuildIdentity?.assetUrl("https://selimna95.github.io/Selimna-Holocron/tools/gac-collector.js")||"https://selimna95.github.io/Selimna-Holocron/tools/gac-collector.js";
+const code='javascript:(()=>{if(!/^(www\\.)?swgoh\\.gg$/i.test(location.hostname)){alert("Ouvre d’abord SWGOH.GG.");return;}const s=document.createElement("script");s.src='+JSON.stringify(collectorUrl)+';s.onload=()=>console.info("Holocron GAC collector loaded");s.onerror=()=>alert("Impossible de charger le collecteur Holocron.");document.head.appendChild(s);})()';
 document.getElementById('copy').addEventListener('click',async()=>{const status=document.getElementById('copy-status');try{await navigator.clipboard.writeText(code);status.textContent='Code copié. Retourne sur SWGOH.GG et suis les 5 lignes de l’étape 2.';}catch(e){status.textContent='La copie automatique est refusée par le navigateur. Sélectionne le texte du code depuis la barre d’adresse?';}});
 </script>
 </body>
