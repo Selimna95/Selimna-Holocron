@@ -34,15 +34,14 @@ class CssMaintenanceTests(unittest.TestCase):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         adapter = (ROOT / "interface-adapter.js").read_text(encoding="utf-8")
         initial_head = html.split("<noscript>", 1)[0]
-        shared = initial_head.index('href="holocron-system.css?')
-        entrance = initial_head.index('href="entrance.css?')
-        app = adapter.index("'app.css?")
-        visionnaire = adapter.index("'visionnaire.css?")
-        self.assertNotIn('href="app.css?', initial_head)
-        self.assertNotIn('href="visionnaire.css?', initial_head)
-        self.assertLess(app, visionnaire)
-        self.assertIn("document.head.insertBefore(link,systemStyles)", adapter)
-        self.assertLess(shared, entrance)
+        style_names = ["app.css", "visionnaire.css", "holocron-system.css", "entrance.css"]
+        positions = [adapter.index(f"'{name}?") for name in style_names]
+        self.assertEqual(positions, sorted(positions))
+        for name in style_names:
+            self.assertNotIn(f'href="{name}?', initial_head)
+        self.assertIn("const STYLE_ORDER=['app.css','visionnaire.css','holocron-system.css','entrance.css']", adapter)
+        self.assertIn("function ensureChambersStyles()", adapter)
+        self.assertIn("function ensureAppAssets()", adapter)
         self.assertIn("async function showApp()", adapter)
         self.assertNotIn("holocron-static.css", html)
 

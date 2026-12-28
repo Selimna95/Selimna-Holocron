@@ -5,11 +5,22 @@
   'use strict';
 
   const DEFAULT_RELAY='https://swgoh-optimizer-relay.lorg75017.workers.dev';
+  const STYLE_ORDER=['app.css','visionnaire.css','holocron-system.css','entrance.css'];
+  const SYNC_SCRIPT_ASSETS=[
+    'modules/mod-engine.js?v=0.3.34-crinolo-defense-components',
+    'modules/core.js?v=4.2.49-profile-coverage'
+  ];
+  const CHAMBER_STYLE_ASSETS=[
+    'holocron-system.css?v=4.0.0-disciple-clarity',
+    'entrance.css?v=4.0.46-crawl-restart'
+  ];
   const APP_STYLE_ASSETS=[
     'app.css?v=4.1.4-defense-percent-diagnostics',
     'visionnaire.css?v=4.1.61-kyber-refresh'
   ];
   const APP_SCRIPT_ASSETS=[
+    'gac-usage.js?v=3.6.0-gac-freshness',
+    'modules/seigneur-gac.js?v=1.1.0-history-fallback',
     'modules/acolyte.js?v=3.4.9-weak-donor-recipient',
     'modules/disciple.js?v=3.5.10-validated-gear-speed',
     'modules/seigneur.js?v=3.9.20-exact-profile-speed',
@@ -17,6 +28,8 @@
     'modules/visionnaire.js?v=4.1.93-exact-speed-prefilter',
     'modules/runtime.js?v=3.7.1-visionnaire-page'
   ];
+  let syncAssetsPromise=null;
+  let chamberStylesPromise=null;
   let appAssetsPromise=null;
   function loadStylesheet(href){
     const absolute=new URL(href,document.baseURI).href;
@@ -29,8 +42,12 @@
       link.onload=()=>resolve();
       link.onerror=()=>reject(new Error('Impossible de charger la feuille de style '+href));
       if(!existing){
-        const systemStyles=document.querySelector('link[href*="holocron-system.css"]');
-        if(systemStyles) document.head.insertBefore(link,systemStyles);
+        const targetIndex=STYLE_ORDER.indexOf(new URL(absolute).pathname.split('/').pop());
+        const laterStyle=Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(current=>{
+          const currentIndex=STYLE_ORDER.indexOf(new URL(current.href).pathname.split('/').pop());
+          return currentIndex>targetIndex;
+        });
+        if(laterStyle) document.head.insertBefore(link,laterStyle);
         else document.head.appendChild(link);
       }
     });
@@ -48,9 +65,35 @@
       if(!existing) document.body.appendChild(script);
     });
   }
+  function ensureSyncAssets(){
+    if(!syncAssetsPromise){
+      syncAssetsPromise=SYNC_SCRIPT_ASSETS.reduce(
+        (chain,src)=>chain.then(()=>loadScript(src)),
+        Promise.resolve()
+      ).catch(error=>{
+        syncAssetsPromise=null;
+        throw error;
+      });
+    }
+    return syncAssetsPromise;
+  }
+  function ensureChambersStyles(){
+    if(!chamberStylesPromise){
+      chamberStylesPromise=CHAMBER_STYLE_ASSETS.reduce(
+        (chain,href)=>chain.then(()=>loadStylesheet(href)),
+        Promise.resolve()
+      ).catch(error=>{
+        chamberStylesPromise=null;
+        throw error;
+      });
+    }
+    return chamberStylesPromise;
+  }
   function ensureAppAssets(){
     if(!appAssetsPromise){
       appAssetsPromise=(async()=>{
+        await ensureSyncAssets();
+        await ensureChambersStyles();
         for(const href of APP_STYLE_ASSETS) await loadStylesheet(href);
         for(const src of APP_SCRIPT_ASSETS) await loadScript(src);
       })().catch(error=>{
@@ -226,7 +269,9 @@
     renderDecision();
     try{sessionStorage.setItem('holocronSessionEstablished','1');const ally=String(el('allyCode')?.value||'').replace(/\D/g,'').slice(0,9);if(ally.length===9)sessionStorage.setItem('holocronLastAllyCode',ally);}catch(_){}
   }
-  function showChambers(){
+  async function showChambers(){
+    try{await ensureChambersStyles();}
+    catch(error){setGate('ENTRÉE DU TEMPLE INDISPONIBLE · '+error.message,'error');return;}
     const gate=el('holocronGate'),temple=el('templeScene'),chambers=el('holocronChambers'),shell=el('appShell');
     if(shell)shell.hidden=true;if(gate)gate.hidden=false;if(temple)temple.hidden=true;if(chambers){chambers.hidden=false;chambers.scrollTop=0;}
     if(gate){gate.classList.remove('is-success','is-loading');gate.classList.add('intro-seen');}
@@ -267,11 +312,9 @@
     const legacy=el('allyCode'); if(legacy) legacy.value=ally;
     setGate('IDENTIFICATION DU ROSTER · CHARGEMENT DES DONNÉES','loading');
     const btn=el('gateActivate'); if(btn) btn.disabled=true;
-    if(typeof window.loadRemotePlayer!=='function'){
-      setGate('MOTEUR DE SYNCHRONISATION INDISPONIBLE','error');
-      if(btn) btn.disabled=false; return;
-    }
     try{
+      await Promise.all([ensureSyncAssets(),ensureChambersStyles()]);
+      if(typeof window.loadRemotePlayer!=='function') throw new Error('MOTEUR DE SYNCHRONISATION INDISPONIBLE');
       const loaded=await window.loadRemotePlayer();
       if(loaded===false) throw new Error('Le chargement du compte a échoué. Consultez le journal.');
       const data=(typeof currentData!=='undefined')?currentData:null;
@@ -279,7 +322,7 @@
       const ships=(typeof rosterShips!=='undefined' && Array.isArray(rosterShips))?rosterShips:[];
       const modsNow=(typeof mods!=='undefined' && Array.isArray(mods))?mods:[];
       if(data && (chars.length || ships.length || modsNow.length)){
-        setGate('ROSTER SYNCHRONISÉ · CHOISIS TON HOLOCRON','ok'); showChambers();
+        setGate('ROSTER SYNCHRONISÉ · CHOISIS TON HOLOCRON','ok'); await showChambers();
       }else{
         setGate('SYNCHRONISATION INCOMPLÈTE · Consultez le journal de chargement.','error');
       }
@@ -318,6 +361,7 @@
       const savedAlly=sessionStorage.getItem('holocronLastAllyCode')||'';
       const profileLoaded=sessionStorage.getItem('holocronProfileLoaded')==='1';
       if(profileLoaded && sessionStorage.getItem('holocronSessionEstablished')!=='1' && /^\d{9}$/.test(savedAlly)){
+        await Promise.all([ensureSyncAssets(),ensureChambersStyles()]);
         if(el('gateAllyCode'))el('gateAllyCode').value=savedAlly;
         if(el('holocronGate'))el('holocronGate').hidden=false;
         if(el('templeScene'))el('templeScene').hidden=true;
