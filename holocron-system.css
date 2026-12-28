@@ -497,10 +497,7 @@ button:disabled, input:disabled, select:disabled, textarea:disabled {
   font-size: 12px;
   line-height: 1.6;
 }
-@media (max-width: 600px) {
-  .module-intro { font-size: 14px; }
-  .gate-instructions { font-size: 13px; }
-}
+
 
 
 /* Gate redesign: the Ally Code control is engraved into the Holocron,
