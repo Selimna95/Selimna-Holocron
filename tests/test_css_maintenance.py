@@ -51,12 +51,16 @@ class CssMaintenanceTests(unittest.TestCase):
     def test_intro_crawl_does_not_hide_the_initial_portal_title(self):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         critical = html.split('<style id="portal-critical">', 1)[1].split("</style>", 1)[0]
-        brand = re.search(r"#holocronGate \.gate-brand strong\\{([^}]*)\\}", critical)
-        crawl = re.search(r"#holocronGate \.temple-crawl-copy\\{([^}]*)\\}", critical)
-        self.assertIsNotNone(brand, "The portal title must remain in critical CSS.")
-        self.assertIsNotNone(crawl, "The decorative crawl must remain in critical CSS.")
-        self.assertNotRegex(brand.group(1), r"animation|opacity\\s*:\\s*0|visibility\\s*:\\s*hidden")
-        self.assertIn("animation:templeCrawlDepth 3.2s cubic-bezier(.38,0,.68,.25) 1s both", crawl.group(1))
+        brand_rule = next((line.split("{", 1)[1].rsplit("}", 1)[0]
+                           for line in critical.splitlines()
+                           if "#holocronGate .gate-brand strong{" in line), None)
+        crawl_rule = next((line.split("{", 1)[1].rsplit("}", 1)[0]
+                           for line in critical.splitlines()
+                           if "#holocronGate .temple-crawl-copy{" in line), None)
+        self.assertIsNotNone(brand_rule, "The portal title must remain in critical CSS.")
+        self.assertIsNotNone(crawl_rule, "The decorative crawl must remain in critical CSS.")
+        self.assertNotRegex(brand_rule, r"animation|opacity\\s*:\\s*0|visibility\\s*:\\s*hidden")
+        self.assertIn("animation:templeCrawlDepth 3.2s cubic-bezier(.38,0,.68,.25) 1s both", crawl_rule)
         self.assertIn("@media(prefers-reduced-motion:reduce)", critical)
 
     def test_static_chamber_overrides_are_consolidated_after_entrance_rules(self):
