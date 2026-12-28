@@ -36,12 +36,12 @@ await page.route("https://cdn.jsdelivr.net/pyodide/**", async route => {
 
 try {
   await page.addInitScript(() => {
-    window.__holocronFirstLcpAt = null;
+    window.__holocronLastLcpAt = null;
     if (typeof PerformanceObserver === "function") {
       const observer = new PerformanceObserver(list => {
         const entries = list.getEntries();
-        if (entries.length && window.__holocronFirstLcpAt === null) {
-          window.__holocronFirstLcpAt = entries[0].startTime;
+        if (entries.length) {
+          window.__holocronLastLcpAt = entries[entries.length - 1].startTime;
         }
       });
       try { observer.observe({ type: "largest-contentful-paint", buffered: true }); } catch {}
@@ -86,15 +86,14 @@ try {
   // The decorative crawl starts only after the first meaningful content paint.
   await page.waitForFunction(() =>
     document.querySelector(".temple-crawl-copy")?.classList.contains("is-running")
-  , null, { timeout: 5000 });
+  , null, { timeout: 8000 });
   const crawlPaintOrder = await page.evaluate(() => ({
-    firstLcpAt: window.__holocronFirstLcpAt,
+    lastLcpAt: window.__holocronLastLcpAt,
     crawlStartedAt: Number(document.querySelector(".temple-crawl-copy")?.dataset.startedAt)
   }));
-  if (Number.isFinite(crawlPaintOrder.firstLcpAt)) {
-    assert.ok(crawlPaintOrder.crawlStartedAt >= crawlPaintOrder.firstLcpAt,
-      "The cinematic crawl must not start before the first LCP candidate is painted.");
-  }
+  assert.ok(Number.isFinite(crawlPaintOrder.lastLcpAt), "Chromium must report an LCP candidate before the crawl starts.");
+  assert.ok(crawlPaintOrder.crawlStartedAt >= crawlPaintOrder.lastLcpAt + 900,
+    "The cinematic crawl must wait for the LCP candidate stream to settle.");
 
   await page.locator("#gateAllyCode").focus();
   await page.keyboard.press("Tab");
