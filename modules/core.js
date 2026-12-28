@@ -1025,7 +1025,7 @@ async function loadRemotePlayer(){
     mods=nextMods;rosterCharacters=chars;rosterShips=ships;accountGalacticPower=nextGalacticPower;
     log(`Mods exploitables : ${apiMods.length} via API + ${htmlMods.length} via HTML de secours = ${mods.length}.`);
     renderGalacticPower();
-    updateRosterCounts(chars,ships);renderGalacticPower();buildFactionMap();fillCharacters(chars);updateAccountSummary(title,fmt);renderV18SpeedRecap('v18DashboardSpeed');renderModsAnalysis();renderDataTable();renderHolocronVerdict(holocronTopChangeCandidates().slice(0,10));renderVisionnaire();
+    updateRosterCounts(chars,ships);renderGalacticPower();buildFactionMap();fillCharacters(chars);updateAccountSummary(title,fmt);if(typeof renderV18SpeedRecap==='function')renderV18SpeedRecap('v18DashboardSpeed');if(typeof renderModsAnalysis==='function')renderModsAnalysis();renderDataTable();if(typeof renderHolocronVerdict==='function')renderHolocronVerdict(holocronTopChangeCandidates().slice(0,10));if(typeof renderVisionnaire==='function')renderVisionnaire();
     currentData={allyCode,name:title,characters:chars,ships,mods,galacticPower:accountGalacticPower};
     try {
       const profileSummary = await precomputeCrinoloProfiles(chars);
@@ -1041,7 +1041,7 @@ async function loadRemotePlayer(){
     $('dataInfo').textContent=`Source: ${apiChars.length?'SWGOH.GG API JSON':'SWGOH.GG HTML'}${relay?' via Cloudflare Worker':''}${!apiMods.length?' · mods HTML secours':''}\nJoueur: ${title}\nAlly Code: ${fmt}\nPersonnages: ${chars.length}\nVaisseaux: ${ships.length}\nUnités totales: ${chars.length+ships.length}\nMods: ${mods.length}\nProfils Kyber disponibles dans cette version: ${Object.keys(profiles).length}\nFactions Crinolo: ${factionData?.source?.commit||'indisponible'}`;
     log(`TERMINÉ : ${chars.length} personnages, ${ships.length} vaisseaux, ${mods.length} mods exploitables.`);
     if(!mods.length)log('Aucun mod lisible : vérifier la disponibilité de l’API mods.');
-    showPage('dashboard');window.dispatchEvent(new CustomEvent('holocron:data-updated'));return true;
+    if(typeof showPage==='function')showPage('dashboard');window.dispatchEvent(new CustomEvent('holocron:data-updated'));return true;
   }catch(e){rosterCharacters=previousSnapshot.rosterCharacters;rosterShips=previousSnapshot.rosterShips;mods=previousSnapshot.mods;accountGalacticPower=previousSnapshot.accountGalacticPower;currentData=previousSnapshot.currentData;log(`Échec du chargement : ${e.message||e}`);log(currentData?'Le dernier profil entièrement validé est conservé à l’écran.':'Aucun profil n’a été remplacé : corrige la source puis relance la synchronisation.');return false;}
   finally{$('loadPlayer').disabled=false;$('loadPlayer').textContent='CHARGER MON PROFIL';}
 }
