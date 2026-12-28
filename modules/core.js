@@ -694,15 +694,18 @@ function fillCharacters(names) {
   rosterCharacters = Array.isArray(names) ? names : [];
   const select=$('character'); select.innerHTML='';
   const priorityFor=c=>window.holocronGacPriorityForCharacter?.(c)||{known:false,uses:null};
+  // Resolve each GAC priority once. Sort comparators run O(n log n) times;
+  // recalculating the same season lookup inside them used to rescan the full GAC feed.
+  const priorities=new Map(rosterCharacters.map(character=>[character,priorityFor(character)]));
   const sorted=[...rosterCharacters].sort((a,b)=>{
-    const pa=priorityFor(a),pb=priorityFor(b);
+    const pa=priorities.get(a)||{known:false,uses:null},pb=priorities.get(b)||{known:false,uses:null};
     if(pa.known!==pb.known)return pa.known?-1:1;
     if(pa.known&&pb.known&&Number(pa.uses)!==Number(pb.uses))return Number(pb.uses)-Number(pa.uses);
     return String(a.name||a.baseId||'').localeCompare(String(b.name||b.baseId||''),'fr');
   });
   for(const c of sorted) {
     const name=c.name||c.character||c.baseId||'Inconnu';
-    const p=profileForCharacter(c),gac=priorityFor(c);
+    const p=profileForCharacter(c),gac=priorities.get(c)||{known:false,uses:null};
     const suffix=gac.known?` · ${gac.defenseOnly?'GAC défense':'GAC'} ${num(gac.uses)} combats`:'';
     const o=document.createElement('option'); o.value=name; o.dataset.baseId=c.baseId||c.base_id||'';
     o.dataset.gacUses=gac.known?String(gac.uses):'';
