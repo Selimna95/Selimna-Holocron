@@ -35,6 +35,18 @@ await page.route("https://cdn.jsdelivr.net/pyodide/**", async route => {
 });
 
 try {
+  await page.addInitScript(() => {
+    window.__holocronFirstLcpAt = null;
+    if (typeof PerformanceObserver === "function") {
+      const observer = new PerformanceObserver(list => {
+        const entries = list.getEntries();
+        if (entries.length && window.__holocronFirstLcpAt === null) {
+          window.__holocronFirstLcpAt = entries[0].startTime;
+        }
+      });
+      try { observer.observe({ type: "largest-contentful-paint", buffered: true }); } catch {}
+    }
+  });
   let ready = false;
   for (let attempt = 0; attempt < 30; attempt++) {
     try {
@@ -70,6 +82,19 @@ try {
   assert.equal(gateFirstPaint.inputVisible, true);
   assert.equal(gateFirstPaint.buttonVisible, true);
   assert.ok(gateFirstPaint.zIndex >= 4, "The login form must remain above the decorative crawl.");
+
+  // The decorative crawl starts only after the first meaningful content paint.
+  await page.waitForFunction(() =>
+    document.querySelector(".temple-crawl-copy")?.classList.contains("is-running")
+  , null, { timeout: 5000 });
+  const crawlPaintOrder = await page.evaluate(() => ({
+    firstLcpAt: window.__holocronFirstLcpAt,
+    crawlStartedAt: Number(document.querySelector(".temple-crawl-copy")?.dataset.startedAt)
+  }));
+  if (Number.isFinite(crawlPaintOrder.firstLcpAt)) {
+    assert.ok(crawlPaintOrder.crawlStartedAt >= crawlPaintOrder.firstLcpAt,
+      "The cinematic crawl must not start before the first LCP candidate is painted.");
+  }
 
   await page.locator("#gateAllyCode").focus();
   await page.keyboard.press("Tab");
