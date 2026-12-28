@@ -59,7 +59,9 @@ class CssMaintenanceTests(unittest.TestCase):
                            if "#holocronGate .temple-crawl-copy{" in line), None)
         self.assertIsNotNone(brand_rule, "The portal title must remain in critical CSS.")
         self.assertIsNotNone(crawl_rule, "The decorative crawl must remain in critical CSS.")
-        self.assertNotRegex(brand_rule, r"animation|opacity\\s*:\\s*0|visibility\\s*:\\s*hidden")
+        self.assertNotIn("animation", brand_rule)
+        self.assertNotIn("opacity:0", brand_rule)
+        self.assertNotIn("visibility:hidden", brand_rule)
         self.assertIn("animation:templeCrawlDepth 3.2s cubic-bezier(.38,0,.68,.25) 1s both", crawl_rule)
         self.assertIn("@media(prefers-reduced-motion:reduce)", critical)
 
