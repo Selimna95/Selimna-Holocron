@@ -19,7 +19,7 @@ const reviewGate = workflows.get('review-gate.yml');
 assert.ok(reviewGate, 'A tool-review gate workflow must exist');
 assert.equal(reviewGate.on.pull_request, undefined, 'The review gate must not fail before a review can exist');
 assert.deepEqual(reviewGate.on.pull_request_review.types, ['submitted', 'edited', 'dismissed']);
-const reviewGateScript = reviewGate.jobs?.['review-gate']?.steps?.find(step => step.uses === 'actions/github-script@v7')?.with?.script || '';
+const reviewGateScript = reviewGate.jobs?.['review-gate']?.steps?.find(step => step.uses === 'actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b')?.with?.script || '';
 assert.match(reviewGateScript, /Relecture automatisée du diff complet effectuée\./);
 assert.match(reviewGateScript, /review\.commit_id\s*===\s*pr\.head\.sha/);
 const deploy = workflows.get('deploy-pages-after-quality.yml');
@@ -36,7 +36,7 @@ const profileCoverageStep = deployJob.steps.findIndex(step => step.run?.includes
 const gameDataStep = deployJob.steps.findIndex(step => step.run?.includes('build-crinolo-gamedata.mjs'));
 const writableStep = deployJob.steps.findIndex(step => step.run?.includes('chown -R'));
 const stampStep = deployJob.steps.findIndex(step => step.run?.includes('stamp-build-assets.mjs'));
-const artifactStep = deployJob.steps.findIndex(step => step.uses === 'actions/upload-pages-artifact@v3');
+const artifactStep = deployJob.steps.findIndex(step => step.uses === 'actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa');
 assert.ok(profileCoverageStep > gameDataStep && profileCoverageStep < writableStep, 'Coverage manifest must be built from Crinolo data before site permissions are changed');
 assert.ok(writableStep > profileCoverageStep && writableStep < stampStep, 'Generated Pages files must be made writable before asset stamping');
 assert.ok(stampStep > writableStep && stampStep < artifactStep, 'All local asset URLs must be stamped before Pages artifact upload');
@@ -46,21 +46,21 @@ assert.ok(coverageJob.steps.some(step => step.run?.includes('build-optimizer-pro
 assert.ok(Object.values(quality.jobs || {}).some(job => job.steps?.some(step => step.run?.includes('tests/search_index.test.mjs'))), 'Incremental Codex search regression tests must run in CI');
 const browserSmoke = quality.jobs?.['browser-smoke'];
 assert.ok(browserSmoke?.steps?.some(step => step.run?.includes('tests/visual_snapshots.mjs')), 'Desktop/mobile visual snapshots must run in CI');
-assert.ok(browserSmoke?.steps?.some(step => step.uses === 'actions/upload-artifact@v4'), 'Visual snapshots must be retained as a CI artifact');
+assert.ok(browserSmoke?.steps?.some(step => step.uses === 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02'), 'Visual snapshots must be retained as a CI artifact');
 
 assert.ok(deployJob, 'A deploy job must exist');
 assert.match(deployJob.if, /conclusion\s*==\s*'success'/);
 assert.match(deployJob.if, /event\s*==\s*'push'/);
 assert.match(deployJob.if, /head_branch\s*==\s*'main'/);
 assert.match(deployJob.if, /head_repository\.full_name\s*==\s*github\.repository/);
-assert.ok(deployJob.steps.some(step => step.uses === 'actions/jekyll-build-pages@v1'));
-assert.ok(deployJob.steps.some(step => step.uses === 'actions/upload-pages-artifact@v3'));
+assert.ok(deployJob.steps.some(step => step.uses === 'actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697'));
+assert.ok(deployJob.steps.some(step => step.uses === 'actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa'));
 const waitArtifactStep = deployJob.steps.findIndex(step => step.name === 'Wait for Pages artifact metadata');
-const deployStep = deployJob.steps.findIndex(step => step.uses === 'actions/deploy-pages@v4');
+const deployStep = deployJob.steps.findIndex(step => step.uses === 'actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e');
 assert.ok(waitArtifactStep > artifactStep && waitArtifactStep < deployStep, 'Pages deployment must wait until the uploaded artifact is visible through the Actions API');
 assert.match(deployJob.steps[waitArtifactStep].run, /actions\/runs\/\$GITHUB_RUN_ID\/artifacts/);
 assert.ok(deploy.permissions?.actions === 'read', 'Pages deploy must be allowed to inspect Actions artifact metadata');
-assert.ok(deployJob.steps.some(step => step.uses === 'actions/deploy-pages@v4'));
+assert.ok(deployJob.steps.some(step => step.uses === 'actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e'));
 
 const optimizerNightly = workflows.get('optimizer-nightly.yml');
 assert.ok(optimizerNightly, 'A scheduled optimizer E2E workflow must exist');
@@ -71,5 +71,30 @@ const nightlyStep = optimizerNightly.jobs?.['optimizer-nightly']?.steps?.find(st
 assert.ok(nightlyStep, 'The nightly workflow must run the shared Pyodide integration test');
 assert.equal(nightlyStep.env?.HOLOCRON_NIGHTLY_E2E, '1');
 assert.equal(optimizerNightly.jobs?.['optimizer-nightly']?.['timeout-minutes'], 30);
+
+
+assert.equal(quality.permissions?.contents, 'read', 'Quality checks must have read-only repository permissions');
+assert.equal(optimizerNightly.permissions?.contents, 'read', 'Optimizer benchmark must have read-only repository permissions');
+for (const name of ['refresh-gac-catalog.yml', 'refresh-gac-official.yml', 'refresh-gac-defense-catalog.yml']) {
+  const workflow = workflows.get(name);
+  assert.equal(workflow.permissions?.contents, 'read', name + ' must default to read-only repository permissions');
+  const jobs = Object.values(workflow.jobs || {});
+  assert.equal(jobs.length, 2, name + ' must separate collection and publication jobs');
+  const collection = jobs.find(job => job.permissions?.contents === 'read');
+  const publication = jobs.find(job => job.permissions?.contents === 'write');
+  assert.ok(collection, name + ' collection job must be read-only');
+  assert.ok(publication, name + ' publication job must have the only write permission');
+  assert.equal(collection.if, "github.ref == 'refs/heads/main'", name + ' collection must refuse non-main refs');
+  assert.equal(publication.if, "github.ref == 'refs/heads/main'", name + ' publication must refuse non-main refs');
+  assert.ok(publication.needs, name + ' publication must wait for collection');
+  assert.ok(collection.steps.some(step => step.uses?.startsWith('actions/upload-artifact@')), name + ' collection must upload generated data');
+  assert.ok(publication.steps.some(step => step.uses?.startsWith('actions/download-artifact@')), name + ' publication must download generated data');
+  const collectionCheckout = collection.steps.find(step => step.uses?.startsWith('actions/checkout@'));
+  assert.equal(collectionCheckout?.with?.['persist-credentials'], false, name + ' collection checkout must not persist a token');
+}
+for (const name of files) {
+  const source = fs.readFileSync(new URL(name, workflowDir), 'utf8');
+  assert.doesNotMatch(source, /uses:\s*[^\s@]+@v\d+\b/, name + ' must pin external actions to immutable commit SHAs');
+}
 
 console.log('GitHub Actions workflow YAML and quality-gated Pages deployment: OK');
