@@ -48,10 +48,15 @@ jobs:
           if-no-files-found: error
 
   publish:
+    concurrency:
+      group: gac-snapshot-publish-main
+      cancel-in-progress: false
     needs: collect
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: write
+      pull-requests: write
+      actions: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -62,25 +67,7 @@ jobs:
         with:
           name: defensive-gac-catalogue
           path: ./gac-artifacts
-      - name: Validate and publish defensive catalogue
-        run: |
-          test -s gac-artifacts/gac-catalog.json
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          data = json.loads(Path("gac-artifacts/gac-catalog.json").read_text(encoding="utf-8"))
-          assert data.get("schemaVersion") == 1
-          assert isinstance(data.get("teams"), list) and data["teams"]
-          assert all(len(team.get("members", [])) in (3, 5) for team in data["teams"])
-          PY
-          cp gac-artifacts/gac-catalog.json blue-gac/gac-catalog.json
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add blue-gac/gac-catalog.json
-          if git diff --cached --quiet -- blue-gac/gac-catalog.json; then
-            echo "GAC defensive catalogue is already up to date."
-          else
-            git commit -m "chore(gac): refresh public defensive team catalogue"
-            git pull --rebase origin main
-            git push origin HEAD:main
-          fi
+      - name: Create a validated PR, run required checks, merge and deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/publish_gac_snapshot.py --kind defense --artifact-dir ./gac-artifacts --run-id "${{ github.run_id }}"
