@@ -1206,6 +1206,13 @@ function openCharacterModsAnalysis(key){
   showPage('mods-analysis');
   setAnalysisTab('report');
 }
+function relicLevelFromTier(value){
+  // SWGOH/Comlink: relic.currentTier 0/1/2 = R0 (not relic), values >2 are actual relic + 2.
+  // Current game max is R10, so tier 12 = R10. Never display impossible R11+.
+  const n=Number(value);
+  if(!Number.isFinite(n)||n<=2)return 0;
+  return Math.max(0,Math.min(10,Math.floor(n)-2));
+}
 function renderDataTable(){
   const q=String($('dataSearch').value||'').trim().toLowerCase();let rows=[];
   if(currentDataset==='characters'){
