@@ -54,13 +54,13 @@ assert.match(deployJob.if, /event\s*==\s*'push'/);
 assert.match(deployJob.if, /head_branch\s*==\s*'main'/);
 assert.match(deployJob.if, /head_repository\.full_name\s*==\s*github\.repository/);
 assert.ok(deployJob.steps.some(step => step.uses === 'actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697'));
-assert.ok(deployJob.steps.some(step => step.uses === 'actions/upload-pages-artifact@v3'));
+assert.ok(deployJob.steps.some(step => step.uses === 'actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa'));
 const waitArtifactStep = deployJob.steps.findIndex(step => step.name === 'Wait for Pages artifact metadata');
 const deployStep = deployJob.steps.findIndex(step => step.uses === 'actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e');
 assert.ok(waitArtifactStep > artifactStep && waitArtifactStep < deployStep, 'Pages deployment must wait until the uploaded artifact is visible through the Actions API');
 assert.match(deployJob.steps[waitArtifactStep].run, /actions\/runs\/\$GITHUB_RUN_ID\/artifacts/);
 assert.ok(deploy.permissions?.actions === 'read', 'Pages deploy must be allowed to inspect Actions artifact metadata');
-assert.ok(deployJob.steps.some(step => step.uses === 'actions/deploy-pages@v4'));
+assert.ok(deployJob.steps.some(step => step.uses === 'actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e'));
 
 const optimizerNightly = workflows.get('optimizer-nightly.yml');
 assert.ok(optimizerNightly, 'A scheduled optimizer E2E workflow must exist');
