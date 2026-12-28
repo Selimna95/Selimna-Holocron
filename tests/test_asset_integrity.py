@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import re
 import unittest
+from urllib.parse import urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -23,11 +24,15 @@ class AssetIntegrityTests(unittest.TestCase):
                 r"""<script\b[^>]*\bsrc=["']([^"']+)""",
                 document, re.I,
             )
-            refs.extend(prefix + ref for ref in styles + scripts)
+            refs.extend((prefix, ref) for ref in styles + scripts)
+
+        def canonical_local_ref(prefix, ref):
+            parsed = urlsplit(urljoin("https://holocron.invalid/" + prefix, ref))
+            return parsed.path.lstrip("/") + (("?" + parsed.query) if parsed.query else "")
 
         local_refs = sorted({
-            ref.removeprefix("./")
-            for ref in refs
+            canonical_local_ref(prefix, ref)
+            for prefix, ref in refs
             if "://" not in ref and not ref.startswith("data:")
         })
         static_section = sw.split("const STATIC_ASSETS = [", 1)[1].split("];", 1)[0]

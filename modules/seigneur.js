@@ -1,3 +1,5 @@
+const seigneurBuildAssetUrl=url=>window.HolocronBuildIdentity&&typeof window.HolocronBuildIdentity.assetUrl==="function"?window.HolocronBuildIdentity.assetUrl(url):url;
+
 async function loadOptimizerReferenceData(){
   // V44: les profils Optimizer ne doivent plus être une dépendance bloquante.
   // Le Worker sait maintenant charger optimizer_profiles.json lui-même.
@@ -9,7 +11,7 @@ async function loadOptimizerReferenceData(){
   let loaded=null;
   for(const url of candidates){
     try{
-      const r=await fetch(url+'?v=4.1.91-profile-coverage',{cache:'force-cache'});
+      const r=await fetch(seigneurBuildAssetUrl(url),{cache:'force-cache'});
       if(!r.ok)continue;
       const json=await r.json();
       if(json&&typeof json==='object'&&Object.keys(json).length){loaded=json;break;}
@@ -23,7 +25,7 @@ async function loadOptimizerReferenceData(){
     log('Profils Optimizer UI non chargés : le Worker tentera de lire python/optimizer_profiles.json.');
   }
   try{
-    const coverageResponse=await fetch(new URL('./statCalcData/optimizer_profile_coverage.json',document.baseURI).href+'?v=4.1.91-profile-coverage',{cache:'force-cache'});
+    const coverageResponse=await fetch(seigneurBuildAssetUrl(new URL('./statCalcData/optimizer_profile_coverage.json',document.baseURI).href),{cache:'force-cache'});
     if(coverageResponse.ok){
       const coverage=await coverageResponse.json();
       const ranks=(coverage.supportedG13RelicRanks||[]).map(rank=>`R${rank}`).join(', ');
@@ -40,7 +42,7 @@ async function loadOptimizerReferenceData(){
   profiles={};
   for(const url of kyberCandidates){
     try{
-      const r=await fetch(url+'?v=3.4.4-cache-sync',{cache:'force-cache'});
+      const r=await fetch(seigneurBuildAssetUrl(url),{cache:'force-cache'});
       if(r.ok){const json=await r.json();if(json&&typeof json==='object'){profiles=json;break;}}
     }catch(e){}
   }
