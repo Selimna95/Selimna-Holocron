@@ -201,14 +201,6 @@ async function runAttempt(browser, attempt) {
       gp: 12000000
     }, "The measured scenario must contain the full representative roster fixture");
 
-    const logText = await page.locator("#log").textContent();
-    const profileMatch = logText.match(/Profils Crinolo validés\s*:\s*(\d+)\s*\/\s*(\d+)/i);
-    const crinoloProfiles = profileMatch
-      ? { applied: Number(profileMatch[1]), total: Number(profileMatch[2]) }
-      : { applied: 0, total: 0 };
-    assert.ok(crinoloProfiles.applied >= 300,
-      "The realistic scenario must exercise Crinolo profile precomputation: " + JSON.stringify(crinoloProfiles));
-
     const sanctuaryStarted = Date.now();
     await page.locator("#redHolocron").click();
     await page.locator("#appShell").waitFor({ state: "visible", timeout: 30000 });
@@ -217,6 +209,13 @@ async function runAttempt(browser, attempt) {
     await page.waitForFunction(() =>
       (document.querySelector("#log")?.textContent || "").includes("Profils Crinolo validés :"),
       null, { timeout: 180000 });
+    const logText = await page.locator("#log").textContent();
+    const profileMatch = logText.match(/Profils Crinolo validés\s*:\s*(\d+)\s*\/\s*(\d+)/i);
+    const crinoloProfiles = profileMatch
+      ? { applied: Number(profileMatch[1]), total: Number(profileMatch[2]) }
+      : { applied: 0, total: 0 };
+    assert.ok(crinoloProfiles.applied >= 300,
+      "The realistic scenario must exercise Crinolo profile precomputation: " + JSON.stringify(crinoloProfiles));
     const profilePrecomputeMs = await page.evaluate(() => {
       const entries = performance.getEntriesByName("holocron-crinolo-precompute");
       return entries.length ? Math.round(entries[entries.length - 1].duration) : null;
