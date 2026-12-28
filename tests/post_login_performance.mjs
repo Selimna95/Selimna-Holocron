@@ -96,7 +96,14 @@ try {
   await page.locator("#gateAllyCode").fill("123456789");
   const syncStarted = Date.now();
   await page.locator("#gateActivate").click();
-  await page.locator("#holocronChambers").waitFor({ state: "visible", timeout: 30000 });
+  await page.waitForFunction(() => {
+    const chambers = document.querySelector("#holocronChambers");
+    const state = document.querySelector("#gateMessage")?.dataset.state;
+    return Boolean(chambers && !chambers.hidden) || state === "error";
+  }, null, { timeout: 30000 });
+  const gateState = await page.locator("#gateMessage").evaluate(node => ({ text: node.textContent, state: node.dataset.state }));
+  assert.equal(await page.locator("#holocronChambers").isVisible(), true,
+    "Profile synchronization must open the chambers: " + JSON.stringify({ gateState, relayRequests }));
   const profileSyncMs = Date.now() - syncStarted;
 
   const syncedProfile = await page.evaluate(() => ({
