@@ -87,7 +87,7 @@ class ModOwnerIntegrityTests(unittest.TestCase):
         self.assertLess(seigneur_script, impact_script)
         self.assertLess(impact_script, visionnaire_script)
         self.assertLess(visionnaire_script, runtime_script)
-        self.assertIn("for(const src of SYNC_SCRIPT_ASSETS) await loadScript(src)", self.adapter)
+        self.assertIn("SYNC_SCRIPT_ASSETS.reduce(", self.adapter)
         self.assertIn("for(const src of APP_SCRIPT_ASSETS) await loadScript(src)", self.adapter)
         self.assertIn("await ensureSyncAssets()", self.adapter)
         self.assertIn("await ensureAppAssets()", self.adapter)

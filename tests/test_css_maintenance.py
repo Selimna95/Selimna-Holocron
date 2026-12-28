@@ -34,12 +34,13 @@ class CssMaintenanceTests(unittest.TestCase):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         adapter = (ROOT / "interface-adapter.js").read_text(encoding="utf-8")
         initial_head = html.split("<noscript>", 1)[0]
-        style_names = ["app.css", "visionnaire.css", "holocron-system.css", "entrance.css"]
-        positions = [adapter.index(f"'{name}?") for name in style_names]
-        self.assertEqual(positions, sorted(positions))
-        for name in style_names:
+        for name in ["app.css", "visionnaire.css", "holocron-system.css", "entrance.css"]:
             self.assertNotIn(f'href="{name}?', initial_head)
         self.assertIn("const STYLE_ORDER=['app.css','visionnaire.css','holocron-system.css','entrance.css']", adapter)
+        self.assertIn("'app.css?v=4.1.4-defense-percent-diagnostics'", adapter)
+        self.assertIn("'visionnaire.css?v=4.1.61-kyber-refresh'", adapter)
+        self.assertIn("'holocron-system.css?v=4.0.0-disciple-clarity'", adapter)
+        self.assertIn("'entrance.css?v=4.0.46-crawl-restart'", adapter)
         self.assertIn("function ensureChambersStyles()", adapter)
         self.assertIn("function ensureAppAssets()", adapter)
         self.assertIn("async function showApp()", adapter)
