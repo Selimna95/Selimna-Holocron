@@ -19,7 +19,7 @@ Le test `tests/test_css_maintenance.py` conserve les plafonds mesurés dans le d
 
 | Feuille | Occurrences supplémentaires de sélecteurs répétées autorisées |
 |---|---:|
-| `app.css` | 697 |
+| `app.css` | 596 |
 | `holocron-system.css` | 251 |
 | `visionnaire.css` | 4 |
 
