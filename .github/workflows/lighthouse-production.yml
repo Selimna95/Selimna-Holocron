@@ -1,0 +1,62 @@
+name: Lighthouse production performance
+
+on:
+  workflow_run:
+    workflows: ["Deploy GitHub Pages after quality"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse-production-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  lighthouse-production:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Lighthouse CLI
+        run: npm install --no-save --no-package-lock lighthouse@12.8.2
+
+      - name: Audit the published portal three times
+        run: |
+          mkdir -p lighthouse-production-reports
+          for attempt in 1 2 3; do
+            npx --no-install lighthouse https://selimna95.github.io/Selimna-Holocron/ \
+              --chrome-flags="--headless --no-sandbox" \
+              --only-categories=performance,accessibility,best-practices,seo \
+              --output=json \
+              --output-path="lighthouse-production-reports/portal-${attempt}.json"
+          done
+
+      - name: Audit the published blue GAC council three times
+        run: |
+          for attempt in 1 2 3; do
+            npx --no-install lighthouse https://selimna95.github.io/Selimna-Holocron/blue-gac/index.html \
+              --chrome-flags="--headless --no-sandbox" \
+              --only-categories=performance,accessibility,best-practices,seo \
+              --output=json \
+              --output-path="lighthouse-production-reports/blue-gac-${attempt}.json"
+          done
+
+      - name: Record the deployed source revision
+        run: |
+          printf 'deployed_commit=%s\n' "${{ github.event.workflow_run.head_sha }}" > lighthouse-production-reports/source.txt
+          printf 'deployment_run=%s\n' "${{ github.event.workflow_run.id }}" >> lighthouse-production-reports/source.txt
+
+      - name: Upload production Lighthouse reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: holocron-lighthouse-production-${{ github.event.workflow_run.head_sha }}
+          path: lighthouse-production-reports/
+          if-no-files-found: error
+          retention-days: 30
