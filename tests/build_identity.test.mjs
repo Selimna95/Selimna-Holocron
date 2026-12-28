@@ -31,10 +31,10 @@ const seigneur = await readFile(new URL("../modules/seigneur.js", import.meta.ur
 const blueGac = await readFile(new URL("../blue-gac/blue-gac.js", import.meta.url), "utf8");
 const collector = await readFile(new URL("../tools/gac-collector.html", import.meta.url), "utf8");
 assert.match(seigneur, /seigneurBuildAssetUrl/);
-assert.doesNotMatch(seigneur, /\\?v=4\\.1\\.91-profile-coverage|\\?v=3\\.4\\.4-cache-sync/);
-assert.match(blueGac, /buildAssetUrl\\(catalogSource\\)/);
-assert.doesNotMatch(blueGac, /\\?v=4\\.1\\.3/);
-assert.match(collector, /HolocronBuildIdentity\\?\.assetUrl/);
-assert.doesNotMatch(collector, /gac-collector\\.js\\?v=1\\.2\\.0/);
+assert.doesNotMatch(seigneur, /\?v=4\.1\.91-profile-coverage|\?v=3\.4\.4-cache-sync/);
+assert.match(blueGac, /buildAssetUrl\(catalogSource\)/);
+assert.doesNotMatch(blueGac, /\?v=4\.1\.3/);
+assert.match(collector, /HolocronBuildIdentity\?\.assetUrl/);
+assert.doesNotMatch(collector, /gac-collector\.js\?v=1\.2\.0/);
 
 console.log("Single build identity tests: OK");
