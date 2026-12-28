@@ -19,11 +19,13 @@ Le test `tests/test_css_maintenance.py` conserve les plafonds mesurés dans le d
 
 | Feuille | Occurrences supplémentaires de sélecteurs répétées autorisées |
 |---|---:|
-| `app.css` | 596 |
+| `app.css` | 585 |
 | `holocron-system.css` | 239 |
 | `visionnaire.css` | 4 |
 
 Ces chiffres sont des garde-fous de maintenance, pas un nombre de bugs confirmés. Les répétitions à l’intérieur de media queries ou de keyframes peuvent être légitimes.
+
+Une passe complémentaire retire onze règles exactes déjà couvertes par un breakpoint supérieur ou par une version ultérieure du même composant dans `app.css`. Les deux répétitions de keyframes et les règles responsive réellement nécessaires sont conservées. Le plafond de `app.css` passe de 596 à 585.
 
 ## Consolidations sûres réalisées
 
