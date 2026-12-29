@@ -46,6 +46,7 @@ const context=vm.createContext({
   compactKey:value=>String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,''),
   normalizeModForDisplay:mod=>mod,
   buildRosterOwnerResolver:()=>({resolve:value=>String(value||'')}),
+  modOwnerKey:mod=>String(mod?.character||''),
   resolveModOwnerKey:mod=>String(mod?.character||''),
   rosterUnitType:()=> 'character',
   characterKey:character=>character.baseId,
