@@ -79,7 +79,7 @@ class GacUsageParserTests(unittest.TestCase):
         def fake_fetch(_url):
             calls["count"] += 1
             season = 84 if calls["count"] == 1 else 85
-            return "Season " + str(season) + "\\n" + "\\n".join(
+            return "Season " + str(season) + "\n" + "\n".join(
                 f"Character {i} 5s Offense 1000 Rating 10K battles" for i in range(8)
             )
         with patch.object(MODULE, "fetch", side_effect=fake_fetch):
