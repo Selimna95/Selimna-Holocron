@@ -144,6 +144,38 @@
   document.body.appendChild(status);
   const update = label => { done++; status.textContent = "Holocron : " + label + " (" + done + "/" + total + ")"; };
   try {
+    // A resumed session must not silently relabel yesterday's cached pages as
+    // today's collection. Re-fetch one anchor per cached format and fleet set.
+    const freshAnchors = new Map();
+    for (const fmt of FORMATS) {
+      if (!views.some(view => view.format === fmt)) continue;
+      const params = new URLSearchParams({ fmt, side: "offense", league: "kyber" });
+      const url = BASE + "/tier-list/units/?" + params.toString();
+      const anchor = parseUnitView(await fetchPage(url), url, fmt, "offense", "kyber");
+      if (anchor.rows.length < 8) throw new Error("Vue témoin incomplète pour " + fmt + " ; cache non réutilisé.");
+      freshAnchors.set("unit|" + fmt, anchor);
+      const cachedSeasons = new Set(views.filter(view => view.format === fmt).map(view => Number(view.season)));
+      if (cachedSeasons.size !== 1 || !cachedSeasons.has(anchor.season)) {
+        for (let index = views.length - 1; index >= 0; index--) {
+          if (views[index].format === fmt) views.splice(index, 1);
+        }
+        views.push(anchor);
+        saveCheckpoint();
+        status.textContent = "Holocron : saison " + fmt + " modifiée ; anciennes vues écartées et collecte reprise…";
+      }
+    }
+    if (fleetViews.length) {
+      const params = new URLSearchParams({ side: "offense", league: "kyber" });
+      const url = BASE + "/tier-list/fleet/?" + params.toString();
+      const anchor = parseFleetView(await fetchPage(url), url, "offense", "kyber");
+      freshAnchors.set("fleet", anchor);
+      const cachedSeasons = new Set(fleetViews.map(view => Number(view.season)));
+      if (cachedSeasons.size !== 1 || !cachedSeasons.has(anchor.season)) {
+        fleetViews.splice(0, fleetViews.length, anchor);
+        saveCheckpoint();
+        status.textContent = "Holocron : saison flotte modifiée ; anciennes vues écartées et collecte reprise…";
+      }
+    }
     for (const fmt of FORMATS) for (const side of SIDES) for (const league of LEAGUES) {
       const existing = views.find(view => view.format === fmt && view.side === side && view.league === league && viewIsValid(view));
       if (existing) {
@@ -152,8 +184,10 @@
       }
       const params = new URLSearchParams({ fmt, side, league });
       const url = BASE + "/tier-list/units/?" + params.toString();
-      const html = await fetchPage(url);
-      const view = parseUnitView(html, url, fmt, side, league);
+      const anchor = freshAnchors.get("unit|" + fmt);
+      const html = anchor && side === "offense" && league === "kyber" ? null : await fetchPage(url);
+      const view = anchor && side === "offense" && league === "kyber"
+        ? anchor : parseUnitView(html, url, fmt, side, league);
       if (view.rows.length < 8) throw new Error("Seulement " + view.rows.length + " personnages détectés dans " + fmt + "/" + side + "/" + league + ". Export annulé.");
       const index = views.findIndex(item => item.format === fmt && item.side === side && item.league === league);
       if (index >= 0) views.splice(index, 1, view); else views.push(view);
@@ -169,8 +203,10 @@
       }
       const params = new URLSearchParams({ side, league });
       const url = BASE + "/tier-list/fleet/?" + params.toString();
-      const html = await fetchPage(url);
-      const view = parseFleetView(html, url, side, league);
+      const anchor = freshAnchors.get("fleet");
+      const html = anchor && side === "offense" && league === "kyber" ? null : await fetchPage(url);
+      const view = anchor && side === "offense" && league === "kyber"
+        ? anchor : parseFleetView(html, url, side, league);
       const index = fleetViews.findIndex(item => item.side === side && item.league === league);
       if (index >= 0) fleetViews.splice(index, 1, view); else fleetViews.push(view);
       saveCheckpoint();

@@ -50,6 +50,42 @@ class GacUsageParserTests(unittest.TestCase):
             self.assertEqual(result["seasons"][0]["characters"]["Rey"]["uses"], 120)
             self.assertIn("403", result["lastRefreshError"])
 
+    def test_invalid_browser_export_does_not_hide_last_good_snapshot(self):
+        import json
+        import tempfile
+        from datetime import datetime, timezone
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as directory:
+            snapshot = Path(directory) / "gac-usage.json"
+            export = Path(directory) / "gac-browser-export.json"
+            previous = {
+                "schemaVersion": 1, "sourceStatus": "observed",
+                "updatedAt": datetime.now(timezone.utc).isoformat(),
+                "seasons": [{"season": 84, "characters": {"Rey": {"uses": 120}}}],
+            }
+            snapshot.write_text(json.dumps(previous), encoding="utf-8")
+            export.write_text('{"schemaVersion":1,"source":"SWGOH.GG browser session","views":[]}', encoding="utf-8")
+            with patch.object(MODULE, "JSON_OUTPUT", snapshot), patch.object(MODULE, "BROWSER_EXPORT", export), patch.object(MODULE, "build_live", side_effect=RuntimeError("HTTP 403")):
+                result = MODULE.build()
+            self.assertEqual(result["seasons"][0]["characters"]["Rey"]["uses"], 120)
+            self.assertIn("HTTP 403", result["lastRefreshError"])
+            self.assertIn("Browser export", result["lastRefreshError"])
+
+    def test_live_collection_rejects_mixed_seasons_before_aggregation(self):
+        from unittest.mock import patch
+
+        calls = {"count": 0}
+        def fake_fetch(_url):
+            calls["count"] += 1
+            season = 84 if calls["count"] == 1 else 85
+            return "Season " + str(season) + "\n" + "\n".join(
+                f"Character {i} 5s Offense 1000 Rating 10K battles" for i in range(8)
+            )
+        with patch.object(MODULE, "fetch", side_effect=fake_fetch):
+            with self.assertRaisesRegex(ValueError, "Inconsistent 5v5 seasons"):
+                MODULE.build_live()
+
     def test_stale_last_good_snapshot_is_retained_but_marked_stale(self):
         import json
         import tempfile
@@ -186,6 +222,26 @@ Battles 12.4K
         self.assertEqual(result["currentSeasons"], {"5v5": 84, "3v3": 83, "fleet": 84})
         self.assertIn("403", result["fallbackReason"])
         self.assertGreater(len(result["seasons"][0]["characters"]), 0)
+
+    def test_live_collection_rejects_mixed_fleet_seasons(self):
+        from unittest.mock import patch
+
+        fleet_calls = {"count": 0}
+        def fake_fetch(url):
+            if "/fleet/" in url:
+                fleet_calls["count"] += 1
+                season = 84 if fleet_calls["count"] == 1 else 85
+                return "Season " + str(season)
+            rows = [
+                f"Character {i} {fmt} {side} 1000 Rating 10K battles"
+                for fmt in ("5s", "3s")
+                for side in ("Offense", "Defense")
+                for i in range(8)
+            ]
+            return "Season 84\n" + "\n".join(rows)
+        with patch.object(MODULE, "fetch", side_effect=fake_fetch):
+            with self.assertRaisesRegex(ValueError, "Inconsistent fleet seasons"):
+                MODULE.build_live()
 
     def test_browser_export_rejects_mixed_seasons_within_format(self):
         import json
