@@ -606,11 +606,15 @@ function reallocationSourceRows(selected){
   return rows;
 }
 function discipleSpeedSafeCandidates(selected,sourceRows,secondaryKey){
-  const currentSpeed=numericValue(modTotalSpeed(selected),0),rows=[];
+  const currentSpeed=numericValue(modTotalSpeed(selected),0),selectedMatch=reallocationCandidateSecondary(selected,secondaryKey),rows=[];
   for(const row of Array.isArray(sourceRows)?sourceRows:[]){
     if(numericValue(row?.speed,0)+1e-9<currentSpeed)continue;
     const match=reallocationCandidateSecondary(row.mod,secondaryKey);
-    if(match)rows.push({...row,value:match.value});
+    if(!match)continue;
+    // Never trade away value in the chosen secondary. If the selected mod
+    // has no such secondary, any verified value can establish it.
+    if(selectedMatch&&match.value+1e-9<selectedMatch.value)continue;
+    rows.push({...row,value:match.value});
   }
   // Priorité à la secondaire recherchée, puis à la vitesse totale du mod.
   // Le nom du propriétaire sert uniquement à rendre les égalités parfaitement stables.
