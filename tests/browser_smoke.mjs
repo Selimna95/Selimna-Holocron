@@ -708,6 +708,13 @@ try {
   assert.equal(committedProfile.ships, 0);
   assert.equal(committedProfile.mods, 6);
   assert.deepEqual(committedProfile.gp, { total: 12345, characters: 10000, ships: 2345 });
+  const speedHistogram = await page.evaluate(() => {
+    renderDecision();
+    return [...document.querySelectorAll("#modLegend .decision-legend strong, #modLegend span strong")]
+      .map(node => Number(node.textContent.replace(/\\s/g, "")));
+  });
+  assert.deepEqual(speedHistogram, [0, 0, 0, 0, 0, 6, 0],
+    "Dashboard speed distribution must count each synchronized mod once in its exact secondary-speed band.");
 
   // A failed refresh must not zero GP or partially replace the last valid roster.
   failProfileSync = true;
