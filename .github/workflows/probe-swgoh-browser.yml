@@ -1,0 +1,65 @@
+name: Probe SWGOH.GG browser access
+
+on:
+  push:
+    branches: [diagnostic/swgoh-cloudflare-browser]
+    paths:
+      - ".github/workflows/probe-swgoh-browser.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Probe public SWGOH.GG tier-list pages in Chromium
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from "playwright";
+
+          const browser = await chromium.launch({ headless: true });
+          const page = await browser.newPage({
+            userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            viewport: { width: 1440, height: 1000 }
+          });
+          const targets = [
+            "https://swgoh.gg/tier-list/units/?fmt=5v5&side=offense&league=kyber",
+            "https://swgoh.gg/tier-list/fleet/?side=offense&league=kyber"
+          ];
+          let failed = false;
+          for (const url of targets) {
+            try {
+              const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
+              await page.waitForTimeout(10000);
+              const result = await page.evaluate(() => {
+                const body = document.body?.innerText || "";
+                return {
+                  title: document.title,
+                  bodyStart: body.slice(0, 1800),
+                  bodyLength: body.length,
+                  htmlLength: document.documentElement?.outerHTML.length || 0,
+                  challenge: /just a moment|attention required|sorry, you have been blocked|verify you are human/i.test(body),
+                  hasSeason: /season\s+\d+/i.test(body),
+                  imageCount: document.querySelectorAll("img[alt]").length
+                };
+              });
+              console.log(JSON.stringify({ url, httpStatus: response?.status() ?? null, ...result }));
+              if (!response || response.status() >= 400 || result.challenge || !result.hasSeason) failed = true;
+            } catch (error) {
+              failed = true;
+              console.log(JSON.stringify({ url, error: String(error) }));
+            }
+          }
+          await browser.close();
+          if (failed) process.exitCode = 2;
+          NODE
