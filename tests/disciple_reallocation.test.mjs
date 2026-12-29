@@ -11,11 +11,11 @@ function extractFunction(name){
   let depth=0;
   for(let i=open;i<source.length;i++){
     const ch=source[i],next=source[i+1];
-    if(ch==='/'&&next==='/'){i+=2;while(i<source.length&&source[i]!=='\\n')i++;continue;}
+    if(ch==='/'&&next==='/'){i+=2;while(i<source.length&&source[i]!=='\n')i++;continue;}
     if(ch==='/'&&next==='*'){i+=2;while(i<source.length-1&&!(source[i]==='*'&&source[i+1]==='/'))i++;i++;continue;}
-    if(ch==="'"||ch==='"'||ch==='\\x60'){
+    if(ch==="'"||ch==='"'||ch==='\x60'){
       const quote=ch;
-      for(i++;i<source.length;i++){if(source[i]==='\\\\'){i++;continue;}if(source[i]===quote)break;}
+      for(i++;i<source.length;i++){if(source[i]==='\\'){i++;continue;}if(source[i]===quote)break;}
       continue;
     }
     if(ch==='{')depth++;
@@ -62,7 +62,7 @@ vm.runInContext([
   extractFunction('reallocationIsGalacticLegend'),
   extractFunction('reallocationSourceRows'),
   extractFunction('discipleSpeedSafeCandidates')
-].join('\\n'),context);
+].join('\n'),context);
 
 const sourceRows=context.reallocationSourceRows(selected);
 assert.deepEqual(Array.from(sourceRows,row=>row.mod.id),['better','weaker'],
