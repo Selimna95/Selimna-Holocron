@@ -68,6 +68,8 @@ jobs:
       - run: node tests/faction_kyber_integrity.test.mjs
       - run: node --check modules/acolyte.js
       - run: node --check modules/disciple.js
+      - run: node --check tests/disciple_reallocation.test.mjs
+      - run: node tests/disciple_reallocation.test.mjs
       - run: node --check modules/seigneur.js
       - run: node --check tests/seigneur_profile_guard.test.mjs
       - run: node tests/seigneur_profile_guard.test.mjs
