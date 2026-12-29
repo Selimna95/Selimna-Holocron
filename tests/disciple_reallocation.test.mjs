@@ -58,6 +58,9 @@ const context=vm.createContext({
 });
 vm.runInContext([
   extractFunction('discipleModKeys'),
+  extractFunction('discipleCanonicalSlot'),
+  extractFunction('discipleCanonicalSet'),
+  extractFunction('discipleCanonicalStat'),
   extractFunction('reallocationCandidateSecondary'),
   extractFunction('reallocationIsGalacticLegend'),
   extractFunction('reallocationSourceRows'),
