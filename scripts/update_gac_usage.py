@@ -220,6 +220,7 @@ def build_from_browser_export() -> dict:
     expected_fleets = {(side, league) for side in SIDES for league in LEAGUES}
     seen_fleets = set()
     fleet_seasons = set()
+    fleet_observation_count = 0
     for view in fleet_views:
         side, league = view.get("side"), view.get("league")
         key = (side, league)
@@ -236,7 +237,8 @@ def build_from_browser_export() -> dict:
             "season": season, "characters": {}, "ships": {},
             "fleets": [], "coverage": [],
         })
-        for fleet in view.get("fleets", []):
+        view_fleets = view.get("fleets", [])
+        for fleet in view_fleets:
             ships = list(dict.fromkeys(str(ship).strip() for ship in fleet.get("ships", []) if str(ship).strip()))
             battles = int(fleet.get("battles") or 0)
             if not (3 <= len(ships) <= 8) or battles <= 0:
@@ -247,19 +249,23 @@ def build_from_browser_export() -> dict:
                 "source": view.get("url", ""),
             }
             record["fleets"].append(normalized)
+            fleet_observation_count += 1
             for ship in ships:
                 item = record["ships"].setdefault(ship, {"uses": 0, "bySide": {}})
                 item["uses"] += battles
                 item["bySide"][side] = item["bySide"].get(side, 0) + battles
         record["coverage"].append({
             "format": "fleet", "side": side, "league": league,
-            "fleets": len(view.get("fleets", [])), "source": view.get("url", ""),
+            "fleets": len(view_fleets),
+            "status": "observed" if view_fleets else "not-collected",
+            "source": view.get("url", ""),
         })
     if fleet_views and seen_fleets != expected_fleets:
         raise ValueError(f"Browser export is missing {len(expected_fleets - seen_fleets)} fleet views")
     fleet_season = next(iter(fleet_seasons), int(raw.get("seasons", {}).get("fleet") or 0))
-    fleet_coverage_status = "observed" if fleet_views else "not-collected"
-    if not fleet_views:
+    # Fetched pages are not evidence of fleet usage unless a valid composition was observed.
+    fleet_coverage_status = "observed" if fleet_observation_count else "not-collected"
+    if not fleet_observation_count:
         coverage.append({"format": "fleet", "status": "not-collected", "season": fleet_season})
     if not seasons or not any(item["characters"] for item in seasons.values()):
         raise ValueError("Browser export contains no character observations")
