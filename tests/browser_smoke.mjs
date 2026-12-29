@@ -709,12 +709,27 @@ try {
   assert.equal(committedProfile.mods, 6);
   assert.deepEqual(committedProfile.gp, { total: 12345, characters: 10000, ships: 2345 });
   const speedHistogram = await page.evaluate(() => {
-    renderDecision();
-    return [...document.querySelectorAll("#modLegend .decision-legend strong, #modLegend span strong")]
-      .map(node => Number(node.textContent.replace(/[^0-9]/g, "")));
+    const previousMods = mods;
+    try {
+      mods = [
+        { primary_stat: "Speed", secondary_1_stat: "Speed", secondary_1_value: 30 },
+        { primary_stat: "Offense", secondary_1_stat: "Speed", secondary_1_value: 30 },
+        { primary_stat: "Offense", secondary_1_stat: "Speed", secondary_1_value: 20 },
+        { primary_stat: "Offense", secondary_1_stat: "Speed", secondary_1_value: 15 },
+        { primary_stat: "Offense", secondary_1_stat: "Speed", secondary_1_value: 10 },
+        { primary_stat: "Offense", secondary_1_stat: "Speed", secondary_1_value: 5 },
+        { primary_stat: "Offense", secondary_1_stat: "Health", secondary_1_value: 5 }
+      ];
+      renderDecision();
+      return [...document.querySelectorAll("#modLegend span strong")]
+        .map(node => Number(node.textContent.replace(/[^0-9]/g, "")));
+    } finally {
+      mods = previousMods;
+      renderDecision();
+    }
   });
-  assert.deepEqual(speedHistogram, [0, 0, 0, 0, 0, 6, 0],
-    "Dashboard speed distribution must count each synchronized mod once in its exact secondary-speed band.");
+  assert.deepEqual(speedHistogram, [1, 1, 1, 1, 1, 1, 1],
+    "Dashboard speed distribution must preserve primary-Speed exclusion and classify each secondary-speed band exactly.");
 
   // A failed refresh must not zero GP or partially replace the last valid roster.
   failProfileSync = true;
