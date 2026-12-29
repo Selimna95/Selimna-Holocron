@@ -223,6 +223,26 @@ Battles 12.4K
         self.assertIn("403", result["fallbackReason"])
         self.assertGreater(len(result["seasons"][0]["characters"]), 0)
 
+    def test_live_collection_rejects_mixed_fleet_seasons(self):
+        from unittest.mock import patch
+
+        fleet_calls = {"count": 0}
+        def fake_fetch(url):
+            if "/fleet/" in url:
+                fleet_calls["count"] += 1
+                season = 84 if fleet_calls["count"] == 1 else 85
+                return "Season " + str(season)
+            rows = [
+                f"Character {i} {fmt} {side} 1000 Rating 10K battles"
+                for fmt in ("5s", "3s")
+                for side in ("Offense", "Defense")
+                for i in range(8)
+            ]
+            return "Season 84\\n" + "\\n".join(rows)
+        with patch.object(MODULE, "fetch", side_effect=fake_fetch):
+            with self.assertRaisesRegex(ValueError, "Inconsistent fleet seasons"):
+                MODULE.build_live()
+
     def test_browser_export_rejects_mixed_seasons_within_format(self):
         import json
         import tempfile
