@@ -179,18 +179,31 @@ assert.equal(fallbackShipUsage.get('HOUNDSTOOTH'),50,
   'Fleet compositions must still aggregate when the explicit ship totals are absent');
 
 const actualGacData=JSON.parse(fs.readFileSync(new URL('../gac-usage.json',import.meta.url),'utf8'));
-const actualSeason84=actualGacData.seasons.find(season=>Number(season.season)===84);
-assert.ok(actualSeason84&&Object.keys(actualSeason84.ships||{}).length>0,'The repository must expose its observed season-84 ship totals');
-const actualUsageMap=crewSandbox.shipUsageMap(actualSeason84);
-const canonicalShipKey=value=>String(value??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-for(const [shipName,record] of Object.entries(actualSeason84.ships||{})){
-  const compositionTotal=(actualSeason84.fleets||[]).reduce((sum,fleet)=>{
-    const ships=fleet?.ships||fleet?.units||[];
-    return ships.some(ship=>canonicalShipKey(ship)===canonicalShipKey(shipName))
-      ?sum+(Number(fleet.uses)||0):sum;
-  },0);
-  assert.equal(compositionTotal,Number(record.uses),
-    'Observed season-84 fleet composition sum must match the stored ship aggregate for '+shipName);
-  assert.equal(actualUsageMap.get(canonicalShipKey(shipName)),Number(record.uses),
-    'The donor usage map must not double-count actual season-84 ship usage for '+shipName);
+const actualFleetSeasonNumber=Number(actualGacData.currentSeasons?.fleet);
+const actualFleetSeason=actualGacData.seasons.find(season=>Number(season.season)===actualFleetSeasonNumber);
+const actualFleetShipCount=actualGacData.seasons.reduce((sum,season)=>sum+Object.keys(season.ships||{}).length,0);
+const actualFleetCompositionCount=actualGacData.seasons.reduce((sum,season)=>sum+(season.fleets||[]).length,0);
+if(actualGacData.fleetCoverageStatus==='observed'){
+  assert.ok(actualFleetSeason&&Object.keys(actualFleetSeason.ships||{}).length>0,
+    'Observed fleet coverage must expose positive ship totals in the current fleet season');
+  const actualUsageMap=crewSandbox.shipUsageMap(actualFleetSeason);
+  const canonicalShipKey=value=>String(value??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  for(const [shipName,record] of Object.entries(actualFleetSeason.ships||{})){
+    const compositionTotal=(actualFleetSeason.fleets||[]).reduce((sum,fleet)=>{
+      const ships=fleet?.ships||fleet?.units||[];
+      return ships.some(ship=>canonicalShipKey(ship)===canonicalShipKey(shipName))
+        ?sum+(Number(fleet.uses)||0):sum;
+    },0);
+    assert.equal(compositionTotal,Number(record.uses),
+      'Observed fleet composition sum must match the stored ship aggregate for '+shipName);
+    assert.equal(actualUsageMap.get(canonicalShipKey(shipName)),Number(record.uses),
+      'The donor usage map must not double-count observed ship usage for '+shipName);
+  }
+}else{
+  assert.equal(actualGacData.fleetCoverageStatus,'not-collected',
+    'Fleet coverage must be explicitly unavailable when no composition was observed');
+  assert.equal(actualFleetShipCount,0,'Unobserved ships must never be published as zero-use records');
+  assert.equal(actualFleetCompositionCount,0,'Unobserved fleet compositions must never be invented');
+  assert.equal(crewSandbox.shipUsageMap(actualFleetSeason||{ships:{},fleets:[]}).size,0,
+    'Missing fleet evidence must produce an empty, unknown usage map');
 }
