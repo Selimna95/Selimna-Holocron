@@ -238,7 +238,7 @@ Battles 12.4K
                 for side in ("Offense", "Defense")
                 for i in range(8)
             ]
-            return "Season 84\\n" + "\\n".join(rows)
+            return "Season 84\n" + "\n".join(rows)
         with patch.object(MODULE, "fetch", side_effect=fake_fetch):
             with self.assertRaisesRegex(ValueError, "Inconsistent fleet seasons"):
                 MODULE.build_live()
