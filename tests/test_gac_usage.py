@@ -196,6 +196,7 @@ Battles 12.4K
         self.assertEqual(season_5v5["ships"]["Executor"]["uses"], 250)
         self.assertNotIn("Unobserved Ship", season_5v5["ships"])
         self.assertEqual(len(result["coverage"]), 20)
+        self.assertEqual(result["fleetCoverageStatus"], "observed")
 
     def test_build_uses_fresh_browser_export_after_live_403(self):
         import json
@@ -230,6 +231,7 @@ Battles 12.4K
                 result = MODULE.build()
         self.assertEqual(result["sourceStatus"], "observed")
         self.assertEqual(result["evidenceType"], "unit-usage")
+        self.assertEqual(result["fleetCoverageStatus"], "not-collected")
         self.assertEqual(result["currentSeasons"], {"5v5": 84, "3v3": 83, "fleet": 84})
         self.assertIn("403", result["fallbackReason"])
         self.assertGreater(len(result["seasons"][0]["characters"]), 0)
