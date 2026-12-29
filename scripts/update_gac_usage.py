@@ -277,12 +277,20 @@ def build_from_browser_export() -> dict:
 def build_live() -> dict:
     seasons: dict[int, dict] = {}
     coverage = []
+    season_by_format: dict[str, int] = {}
+    fleet_seasons: set[int] = set()
     for fmt in FORMATS:
         for side in SIDES:
             for league in LEAGUES:
                 url = BASE + "?" + urlencode({"fmt": fmt, "side": side, "league": league})
                 text = fetch(url)
                 season = page_season(text, fmt)
+                previous_season = season_by_format.setdefault(fmt, season)
+                if previous_season != season:
+                    raise ValueError(
+                        f"Inconsistent {fmt} seasons across live views: "
+                        f"{previous_season} and {season} ({side}/{league})"
+                    )
                 units = parse_unit_page(text, fmt, side)
                 if len(units) < MIN_UNITS_PER_VIEW:
                     raise ValueError(f"{fmt}/{side}/{league}/S{season}: only {len(units)} units parsed; source excerpt={text[:1800]!r}")
@@ -305,6 +313,9 @@ def build_live() -> dict:
             url = FLEET_BASE + "?" + urlencode({"side": side, "league": league})
             text = fetch(url)
             season = page_season(text)
+            fleet_seasons.add(season)
+            if len(fleet_seasons) > 1:
+                raise ValueError(f"Inconsistent fleet seasons across live views: {sorted(fleet_seasons)}")
             fleets = parse_fleet_page(text, side)
             if not fleets:
                 print(f"Fleet {side} {league} S{season}: no compositions parsed (coverage marked unavailable)")
@@ -335,10 +346,13 @@ def build_live() -> dict:
     result["sourceStatus"] = "observed"
     result["evidenceType"] = "unit-usage"
     result["currentSeasons"] = {
-        fmt: max((int(item["season"]) for item in result["seasons"]
-                  if any(c.get("format") == fmt for c in item.get("coverage", []))), default=0)
-        for fmt in FORMATS
+        **season_by_format,
+        **({"fleet": next(iter(fleet_seasons))} if fleet_seasons else {}),
     }
+    result["fleetCoverageStatus"] = "observed" if any(
+        item.get("format") == "fleet" for season in result["seasons"]
+        for item in season.get("coverage", [])
+    ) else "not-collected"
     return result
 
 
@@ -377,16 +391,21 @@ def build() -> dict:
         live_error = str(exc)
         print(f"Live SWGOH.GG collection unavailable: {live_error}")
 
+    browser_error = None
     if BROWSER_EXPORT.exists():
         print(f"Using browser-collected SWGOH.GG export: {BROWSER_EXPORT.name}")
-        result = build_from_browser_export()
-        age = snapshot_age_days(result)
-        result["sourceStatus"] = "stale" if age is None or age > FRESHNESS_DAYS else "observed"
-        result["evidenceType"] = "unit-usage"
-        result["fallbackReason"] = live_error
-        if result["sourceStatus"] == "stale":
-            print(f"Browser export is older than {FRESHNESS_DAYS} days or has no valid timestamp; observations will not be used for donor priority.")
-        return result
+        try:
+            result = build_from_browser_export()
+            age = snapshot_age_days(result)
+            result["sourceStatus"] = "stale" if age is None or age > FRESHNESS_DAYS else "observed"
+            result["evidenceType"] = "unit-usage"
+            result["fallbackReason"] = live_error
+            if result["sourceStatus"] == "stale":
+                print(f"Browser export is older than {FRESHNESS_DAYS} days or has no valid timestamp; observations will not be used for donor priority.")
+            return result
+        except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
+            browser_error = str(exc)
+            print(f"Browser GAC export is unusable; keeping last-known-good data if available: {browser_error}")
 
     if JSON_OUTPUT.exists():
         try:
@@ -394,7 +413,10 @@ def build() -> dict:
             if has_usage_records(previous):
                 age = snapshot_age_days(previous)
                 previous["sourceStatus"] = "stale" if age is None or age > FRESHNESS_DAYS else previous.get("sourceStatus", "observed")
-                previous["lastRefreshError"] = live_error
+                previous["lastRefreshError"] = "; ".join(
+                    item for item in (live_error, f"Browser export: {browser_error}" if browser_error else None)
+                    if item
+                )
                 print(f"Keeping last-known-good GAC snapshot ({previous.get('updatedAt')}); status={previous['sourceStatus']}.")
                 return previous
         except (OSError, json.JSONDecodeError):
