@@ -720,12 +720,12 @@ try {
         { primary_stat: "Offense", secondary_1_stat: "Speed", secondary_1_value: 5 },
         { primary_stat: "Offense", secondary_1_stat: "Health", secondary_1_value: 5 }
       ];
-      renderDecision();
+      window.dispatchEvent(new CustomEvent("holocron:data-updated"));
       return [...document.querySelectorAll("#modLegend span strong")]
         .map(node => Number(node.textContent.replace(/[^0-9]/g, "")));
     } finally {
       mods = previousMods;
-      renderDecision();
+      window.dispatchEvent(new CustomEvent("holocron:data-updated"));
     }
   });
   assert.deepEqual(speedHistogram, [1, 1, 1, 1, 1, 1, 1],
