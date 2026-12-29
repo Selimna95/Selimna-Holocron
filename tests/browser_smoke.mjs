@@ -711,7 +711,7 @@ try {
   const speedHistogram = await page.evaluate(() => {
     renderDecision();
     return [...document.querySelectorAll("#modLegend .decision-legend strong, #modLegend span strong")]
-      .map(node => Number(node.textContent.replace(/\\s/g, "")));
+      .map(node => Number(node.textContent.replace(/[^0-9]/g, "")));
   });
   assert.deepEqual(speedHistogram, [0, 0, 0, 0, 0, 6, 0],
     "Dashboard speed distribution must count each synchronized mod once in its exact secondary-speed band.");
