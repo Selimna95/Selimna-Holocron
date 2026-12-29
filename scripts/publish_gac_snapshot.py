@@ -135,7 +135,33 @@ def _wait_for_run(workflow: str, branch: str, sha: str, timeout: int = 3600) -> 
     raise TimeoutError(f"Délai dépassé en attendant {workflow} sur {branch}@{sha}")
 
 
+def stale_usage_has_new_observations(artifact_dir: Path, root: Path = ROOT) -> bool:
+    """Return False when a stale usage artifact only repeats existing observations."""
+    artifact = _read_artifact(artifact_dir, Path(CONFIG["usage"]["json"]).name)
+    if artifact.get("sourceStatus") != "stale":
+        return True
+    existing_path = root / CONFIG["usage"]["json"]
+    if not existing_path.is_file():
+        return True
+    try:
+        existing = json.loads(existing_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return True
+    if not isinstance(existing, dict):
+        return True
+    observation_fields = (
+        "updatedAt", "currentSeasons", "coverage", "seasons", "fleetCoverageStatus",
+    )
+    return any(artifact.get(field) != existing.get(field) for field in observation_fields)
+
+
 def publish(kind: str, artifact_dir: Path, run_id: str) -> None:
+    if kind == "usage" and not stale_usage_has_new_observations(artifact_dir):
+        print(
+            "Snapshot GAC d'usage toujours stale et aucune observation nouvelle : "
+            "publication ignorée. La source SWGOH.GG doit être rafraîchie avant toute PR."
+        )
+        return
     files = prepare_snapshot(kind, artifact_dir)
     if not re.fullmatch(r"\d+", str(run_id)):
         raise ValueError("Identifiant de workflow invalide.")
