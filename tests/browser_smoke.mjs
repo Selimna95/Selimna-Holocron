@@ -708,6 +708,28 @@ try {
   assert.equal(committedProfile.ships, 0);
   assert.equal(committedProfile.mods, 6);
   assert.deepEqual(committedProfile.gp, { total: 12345, characters: 10000, ships: 2345 });
+  const speedHistogram = await page.evaluate(() => {
+    const previousMods = mods;
+    try {
+      mods = [
+        { primary_stat: "Speed", secondary_1_stat: "Speed", secondary_1_value: 30 },
+        { primary_stat: "Offense", secondary_1_stat: "Speed", secondary_1_value: 30 },
+        { primary_stat: "Offense", secondary_1_stat: "Speed", secondary_1_value: 20 },
+        { primary_stat: "Offense", secondary_1_stat: "Speed", secondary_1_value: 15 },
+        { primary_stat: "Offense", secondary_1_stat: "Speed", secondary_1_value: 10 },
+        { primary_stat: "Offense", secondary_1_stat: "Speed", secondary_1_value: 5 },
+        { primary_stat: "Offense", secondary_1_stat: "Health", secondary_1_value: 5 }
+      ];
+      window.dispatchEvent(new CustomEvent("holocron:data-updated"));
+      return [...document.querySelectorAll("#modLegend span strong")]
+        .map(node => Number(node.textContent.replace(/[^0-9]/g, "")));
+    } finally {
+      mods = previousMods;
+      window.dispatchEvent(new CustomEvent("holocron:data-updated"));
+    }
+  });
+  assert.deepEqual(speedHistogram, [1, 1, 1, 1, 1, 1, 1],
+    "Dashboard speed distribution must preserve primary-Speed exclusion and classify each secondary-speed band exactly.");
 
   // A failed refresh must not zero GP or partially replace the last valid roster.
   failProfileSync = true;

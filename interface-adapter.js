@@ -223,17 +223,29 @@
       if(unitLegend) unitLegend.textContent='';
     }
 
-    // Les flèches à primaire Speed ont leur propre catégorie :
-    // elles ne doivent pas gonfler artificiellement la catégorie « 0 secondaire ».
-    const secondarySpeedMods=allMods.filter(m=>!primarySpeedOf(m));
+    // Une seule passe suffit : calculer la vitesse de chaque mod une fois évite
+    // de reparcourir les quatre secondaires pour chacune des six tranches.
+    // Les flèches à primaire Speed restent séparées des vitesses secondaires.
+    let primarySpeedCount=0;
+    const secondarySpeedCounts=[0,0,0,0,0,0];
+    for(const mod of allMods){
+      if(primarySpeedOf(mod)){primarySpeedCount++;continue;}
+      const speed=speedOf(mod);
+      if(speed>=25) secondarySpeedCounts[0]++;
+      else if(speed>=20) secondarySpeedCounts[1]++;
+      else if(speed>=15) secondarySpeedCounts[2]++;
+      else if(speed>=10) secondarySpeedCounts[3]++;
+      else if(speed>=1) secondarySpeedCounts[4]++;
+      else secondarySpeedCounts[5]++;
+    }
     const speedGroups=[
-      {label:'Primaire Speed', value:allMods.filter(primarySpeedOf).length},
-      {label:'25+', value:secondarySpeedMods.filter(m=>speedOf(m)>=25).length},
-      {label:'20–24', value:secondarySpeedMods.filter(m=>{const s=speedOf(m);return s>=20&&s<25;}).length},
-      {label:'15–19', value:secondarySpeedMods.filter(m=>{const s=speedOf(m);return s>=15&&s<20;}).length},
-      {label:'10–14', value:secondarySpeedMods.filter(m=>{const s=speedOf(m);return s>=10&&s<15;}).length},
-      {label:'1–9', value:secondarySpeedMods.filter(m=>{const s=speedOf(m);return s>=1&&s<10;}).length},
-      {label:'0 secondaire', value:secondarySpeedMods.filter(m=>speedOf(m)<1).length}
+      {label:'Primaire Speed',value:primarySpeedCount},
+      {label:'25+',value:secondarySpeedCounts[0]},
+      {label:'20–24',value:secondarySpeedCounts[1]},
+      {label:'15–19',value:secondarySpeedCounts[2]},
+      {label:'10–14',value:secondarySpeedCounts[3]},
+      {label:'1–9',value:secondarySpeedCounts[4]},
+      {label:'0 secondaire',value:secondarySpeedCounts[5]}
     ];
     if(hasRoster){
       renderBars('modVentilation',speedGroups);
