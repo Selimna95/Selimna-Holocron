@@ -555,9 +555,20 @@ function reallocationCandidateSecondary(candidate,secondaryKey){
   const target=discipleCanonicalStat(secondaryKey);
   for(let i=1;i<=4;i++){
     const stat=candidate?.[`secondary_${i}_stat`];
-    if(stat&&discipleCanonicalStat(secondaryDisplayName(stat))===target)return {value:Number(candidate[`secondary_${i}_value`]||0),stat:secondaryDisplayName(stat)};
+    if(stat&&discipleCanonicalStat(secondaryDisplayName(stat))===target){
+      const value=Number(candidate[`secondary_${i}_value`]);
+      return Number.isFinite(value)?{value,stat:secondaryDisplayName(stat)}:null;
+    }
   }
   return null;
+}
+function reallocationIsGalacticLegend(character){
+  const baseId=String(character?.baseId??character?.base_id??character?.characterId??character?.character_id??'').trim();
+  const registry=window.HOLOCRON_GALACTIC_LEGENDS;
+  // Fail closed when identity or the canonical registry is unavailable:
+  // Disciple must never treat an unverified owner as a safe donor.
+  if(!baseId||!(registry instanceof Set))return true;
+  return registry.has(compactKey(baseId));
 }
 function reallocationSourceRows(selected){
   const rows=[];
@@ -586,9 +597,11 @@ function reallocationSourceRows(selected){
     if(keys.slot!==selectedKeys.slot||keys.set!==selectedKeys.set||keys.primary!==selectedKeys.primary)continue;
     const ownerKey=resolveModOwnerKey(m,ownerResolver);
     if(!ownerKey||ownerKey===selectedOwnerKey)continue;
+    const owner=characterByKey.get(ownerKey);
+    if(!owner||reallocationIsGalacticLegend(owner))continue;
     const st=allowedOwners.get(ownerKey);
     if(!st)continue;
-    rows.push({character:characterByKey.get(ownerKey),mod:m,status:st.status,class:st.class,speed:modTotalSpeed(m)});
+    rows.push({character:owner,mod:m,status:st.status,class:st.class,speed:modTotalSpeed(m)});
   }
   return rows;
 }
