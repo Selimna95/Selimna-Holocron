@@ -27,9 +27,9 @@ SIDES = ("offense", "defense")
 FORMATS = ("5v5", "3v3")
 USER_AGENT = "SelimnasHolocron-GAC-Usage/1.0 (+https://github.com/Selimna95/Selimna-Holocron)"
 MIN_UNITS_PER_VIEW = 8
-# Current SWGOH.GG tier-list snapshot seasons. Update at each game-season rollover
-# if Reader omits the season label from its text projection.
-FALLBACK_SEASONS = {"5v5": 84, "3v3": 83, "fleet": 84}
+# Latest completed SWGOH.GG GAC snapshots verified on 2026-12-29.
+# 5v5 is S86, 3v3 is S85, and fleet is S86; refresh when new completed data appears.
+FALLBACK_SEASONS = {"5v5": 86, "3v3": 85, "fleet": 86}
 
 def number_value(value: str) -> int:
     value = value.strip().replace(",", "").replace(" ", "")

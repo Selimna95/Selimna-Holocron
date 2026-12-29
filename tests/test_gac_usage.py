@@ -10,6 +10,11 @@ SPEC.loader.exec_module(MODULE)
 
 
 class GacUsageParserTests(unittest.TestCase):
+    def test_page_season_uses_latest_verified_fallbacks(self):
+        self.assertEqual(MODULE.page_season("Season label omitted", "5v5"), 86)
+        self.assertEqual(MODULE.page_season("Season label omitted", "3v3"), 85)
+        self.assertEqual(MODULE.page_season("Season label omitted"), 86)
+
     def test_clean_name_removes_tier_movement_badges(self):
         self.assertEqual(MODULE.clean_name("6▲3 A→S Rey"), "Rey")
         self.assertEqual(MODULE.clean_name("15▼2 S→A Darth Bane"), "Darth Bane")
