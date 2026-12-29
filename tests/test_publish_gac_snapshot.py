@@ -22,6 +22,39 @@ class PublishGacSnapshotTests(unittest.TestCase):
     def write(self, name, value):
         (self.artifacts / name).write_text(json.dumps(value), encoding="utf-8")
 
+    def test_unchanged_stale_usage_snapshot_is_not_republished(self):
+        import json
+        self.write("gac-usage.json", {
+            "schemaVersion": 1,
+            "sourceStatus": "stale",
+            "updatedAt": "2026-11-06T12:15:23Z",
+            "currentSeasons": {"5v5": 84, "3v3": 83},
+            "coverage": [{"format": "5v5", "units": 8}],
+            "seasons": [{"season": 84, "characters": {"Rey": {"uses": 120}}}],
+            "fallbackReason": "HTTP 401",
+        })
+        (self.root / "gac-usage.json").write_text(json.dumps({
+            "schemaVersion": 1,
+            "sourceStatus": "stale",
+            "updatedAt": "2026-11-06T12:15:23Z",
+            "currentSeasons": {"5v5": 84, "3v3": 83},
+            "coverage": [{"format": "5v5", "units": 8}],
+            "seasons": [{"season": 84, "characters": {"Rey": {"uses": 120}}}],
+            "fallbackReason": "previous error",
+        }), encoding="utf-8")
+        from publish_gac_snapshot import stale_usage_has_new_observations
+        self.assertFalse(stale_usage_has_new_observations(self.artifacts, self.root))
+
+    def test_fresh_usage_snapshot_is_eligible_for_publication(self):
+        self.write("gac-usage.json", {
+            "schemaVersion": 1,
+            "sourceStatus": "observed",
+            "updatedAt": "2026-12-29T09:00:00Z",
+            "seasons": [{"season": 85, "characters": {"Rey": {"uses": 150}}}],
+        })
+        from publish_gac_snapshot import stale_usage_has_new_observations
+        self.assertTrue(stale_usage_has_new_observations(self.artifacts, self.root))
+
     def test_usage_regenerates_public_js_from_validated_json(self):
         self.write("gac-usage.json", {
             "schemaVersion": 1,
