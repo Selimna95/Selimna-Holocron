@@ -12,18 +12,23 @@ Le catalogue des compositions défensives est collecté automatiquement depuis l
 
 Le workflow **Refresh public GAC defense catalogue** reste déclenché manuellement : il conserve le dernier catalogue valide si SWGOH.GG bloque la collecte serveur.
 
-Le workflow **Refresh GAC usage database** se lance automatiquement chaque jour à 07:17 UTC et à chaque ajout d'un export navigateur. Il tente d'abord les pages publiques via Jina Reader. Si l'accès serveur est bloqué, il importe l'export navigateur versionné ; si aucun export n'est disponible, il conserve le dernier snapshot valide sans jamais publier une base vide. Une base de plus de 35 jours est marquée `stale` et n'est plus utilisable pour classer les donneurs de mods. Une nouvelle collecte complète rétablit le statut `observed`.
-
 ## Collecte des statistiques d'unités et des flottes
 
-Le fichier `gac-usage.json` est une base distincte. Son importeur utilise trois niveaux de récupération :
+Le fichier `gac-usage.json` est une base distincte. Le workflow **Refresh GAC usage database** tente une collecte chaque mercredi à **09 h 17, heure de Paris**. Il peut aussi être lancé manuellement et se déclenche lorsqu'un nouvel export navigateur est ajouté.
+
+L'importeur utilise trois niveaux de récupération :
+
 1. collecte complète depuis les pages publiques SWGOH.GG via Jina Reader ;
-2. export complet de session navigateur `gac-browser-export.json` lorsque le serveur est bloqué ;
-3. conservation du dernier snapshot complet, avec statut de fraîcheur explicite, si les deux sources sont temporairement indisponibles.
+2. import de l'export de session navigateur `gac-browser-export.json` lorsqu'il est disponible et valide ;
+3. conservation du dernier snapshot complet si les deux sources précédentes sont indisponibles.
 
-Le collecteur navigateur est résumable : les vues déjà collectées sont conservées 12 heures dans la session. Les erreurs transitoires (429/5xx) sont retentées ; un défi Cloudflare est signalé immédiatement. Avant publication, les 20 vues personnages et 10 vues flottes sont contrôlées, et les saisons doivent être cohérentes par format.
+**Limite importante de l'automatisation actuelle :** le déclenchement hebdomadaire lance bien une tentative serveur, mais il ne démarre pas le navigateur et n'exécute pas `tools/gac-collector.js`. Si SWGOH.GG bloque les requêtes serveur, l'export navigateur versionné est seulement réutilisé ; il n'est pas rafraîchi par le workflow. La date `updatedAt` du snapshot reste celle de la collecte d'origine. Le statut de réussite du workflow ne signifie donc pas nécessairement que de nouvelles données ont été collectées.
 
-Les statistiques d'unités sont des observations de combats de première tentative en escouades complètes. Les vues distinguent format, côté et ligue. Les flottes sont des apparitions dans les compositions publiées, pas un recensement exhaustif.
+Le collecteur navigateur `tools/gac-collector.js` est résumable : les vues déjà collectées sont conservées 12 heures dans la session. Les erreurs transitoires (429/5xx) sont retentées ; un défi Cloudflare est signalé immédiatement. Avant qu'un export soit accepté, les 20 vues personnages et 10 vues flottes sont contrôlées, et les saisons doivent être cohérentes par format.
+
+Les statistiques d'unités sont des observations de combats de première tentative en escouades complètes. Les vues distinguent format, côté et ligue. Les flottes sont des apparitions dans les compositions publiées, pas un recensement exhaustif. Une vue flotte vide ne constitue pas une preuve d'absence d'utilisation : elle reste « non collectée ».
+
+Une base de plus de 35 jours est marquée `stale` et n'est plus utilisable pour classer les donneurs de mods. Une nouvelle collecte complète rétablit le statut `observed`.
 
 ## Lecture statistique dans l'audit Padawan
 
