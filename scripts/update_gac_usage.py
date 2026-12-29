@@ -367,7 +367,12 @@ def snapshot_age_days(data: dict) -> float | None:
         stamp = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
         if stamp.tzinfo is None:
             stamp = stamp.replace(tzinfo=timezone.utc)
-        return max(0.0, (datetime.now(timezone.utc) - stamp.astimezone(timezone.utc)).total_seconds() / 86400)
+        age_seconds = (datetime.now(timezone.utc) - stamp.astimezone(timezone.utc)).total_seconds()
+        # A future-dated source timestamp is invalid evidence, not a fresh snapshot.
+        # Allow a small clock-skew margin for browser exports and CI runners.
+        if age_seconds < -300:
+            return None
+        return max(0.0, age_seconds / 86400)
     except (TypeError, ValueError):
         return None
 

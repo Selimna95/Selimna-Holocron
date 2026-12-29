@@ -86,6 +86,12 @@ class GacUsageParserTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Inconsistent 5v5 seasons"):
                 MODULE.build_live()
 
+    def test_future_dated_snapshot_is_not_treated_as_fresh(self):
+        from datetime import datetime, timedelta, timezone
+
+        future = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
+        self.assertIsNone(MODULE.snapshot_age_days({"updatedAt": future}))
+
     def test_stale_last_good_snapshot_is_retained_but_marked_stale(self):
         import json
         import tempfile
